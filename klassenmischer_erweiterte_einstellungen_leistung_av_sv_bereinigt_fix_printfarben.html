@@ -487,7 +487,6 @@
     <div class="topnav-title">Klassenmischer</div>
     <div class="topnav-tabs" role="tablist" aria-label="Ansichten">
       <button class="tab-btn active" data-tab="setup" type="button">SetUp</button>
-      <button class="tab-btn" data-tab="advanced" type="button">Erweiterte Einstellungen</button>
       <button class="tab-btn" data-tab="classes" type="button">Klassenübersicht</button>
       <button class="tab-btn" data-tab="analysis" type="button">Analyse</button>
       <button class="tab-btn" data-tab="log" type="button">Protokoll</button>
@@ -520,13 +519,30 @@
       <div class="setup-box">
         <h3>Eingabeformat</h3>
         <div class="small">
-          <div><b>Schueler</b>: Vorname, Nachname, Klasse, Leistungsbereich, Geschlecht</div>
+          <div><b>Schueler</b>: Vorname, Nachname, Klasse, Leistungsschnitt oder Leistungsbereich, AV, SV, Geschlecht</div>
           <div><b>Wunschgruppen</b>: Gruppennummer, Klasse, Vorname, Nachname</div>
           <div><b>NichtZusammen</b>: Klasse1, Vorname1, Nachname1, Klasse2, Vorname2, Nachname2</div>
           <div><b>SollZusammen</b>: Klasse1, Vorname1, Nachname1, Klasse2, Vorname2, Nachname2</div>
           <div style="margin-top:8px;">Leistung: <span class="mono">- / 0 / +</span>, Geschlecht: <span class="mono">m / w</span></div>
+          <div>Leistungsschnitt: kleine Zahlenwerte = leistungsstärker, große Zahlenwerte = leistungsschwächer. Dezimalwerte können mit Komma oder Punkt geschrieben werden. Fehlende AV/SV-Werte werden intern als <span class="mono">b</span> gewertet.</div>
           <div style="margin-top:8px;">Dieselbe <span class="mono">Gruppennummer</span> gilt jahrgangsweit auch klassenübergreifend.</div>
         </div>
+      </div>
+      <div class="setup-box">
+        <h3>Leistungsübersichten hochladen</h3>
+        <input id="performanceFilesInput" type="file" accept=".ods,.xlsx,.xls,.csv" multiple />
+        <div class="setup-actions">
+          <button id="clearPerformanceFilesBtn" class="secondary">Leistungsübersichten löschen</button>
+        </div>
+        <div class="small file-note">
+          Optional: Gefundene Schüler werden über <span class="mono">Klasse + Vorname + Nachname</span> zugeordnet.
+          Werte aus den Spalten <span class="mono">Leistungsschnitt</span>, <span class="mono">AV</span> und <span class="mono">SV</span> in der normalen Schülerliste werden direkt übernommen.
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <h3>Abdeckung und Zuordnung</h3>
+        <div id="advancedPerformanceSummary" class="small">Noch keine Leistungsübersichten geladen.</div>
       </div>
     </div>
 
@@ -576,6 +592,16 @@
             <div class="hint">heterogen ← → homogen</div>
           </div>
           <div class="control">
+            <label><span>Arbeitsverhalten</span><span id="avModeOut">–</span></label>
+            <input id="avModeInput" type="range" min="-1" max="1" step="1" disabled />
+            <div class="hint">heterogen ← → homogen</div>
+          </div>
+          <div class="control">
+            <label><span>Sozialverhalten</span><span id="svModeOut">–</span></label>
+            <input id="svModeInput" type="range" min="-1" max="1" step="1" disabled />
+            <div class="hint">heterogen ← → homogen</div>
+          </div>
+          <div class="control">
             <label><span>Geschlechtermodus</span><span id="genderModeOut">–</span></label>
             <input id="genderModeInput" type="range" min="-1" max="1" step="1" disabled />
             <div class="hint">heterogen ← → homogen</div>
@@ -616,6 +642,14 @@
             <input id="weightPerformanceInput" type="range" min="0" max="100" step="1" disabled />
           </div>
           <div class="control">
+            <label><span>Gewicht Arbeitsverhalten (0–100)</span><span id="weightAvOut">–</span></label>
+            <input id="weightAvInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Gewicht Sozialverhalten (0–100)</span><span id="weightSvOut">–</span></label>
+            <input id="weightSvInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+          <div class="control">
             <label><span>Gewicht Geschlecht (0–100)</span><span id="weightGenderOut">–</span></label>
             <input id="weightGenderInput" type="range" min="0" max="100" step="1" disabled />
           </div>
@@ -637,63 +671,6 @@
         <span id="progressText">Noch keine Berechnung gestartet.</span>
         <span id="bestScoreText">Bester Score: –</span>
         <span id="etaText">Restzeit: –</span>
-      </div>
-    </div>
-  </div>
-  </div>
-
-  <div id="panel-advanced" class="tab-panel">
-  <div class="card">
-    <h2>Erweiterte Einstellungen</h2>
-    <div class="setup-grid">
-      <div class="setup-box">
-        <h3>Leistungsübersichten hochladen</h3>
-        <input id="performanceFilesInput" type="file" accept=".ods,.xlsx,.xls,.csv" multiple />
-        <div class="setup-actions">
-          <button id="clearPerformanceFilesBtn" class="secondary">Leistungsübersichten löschen</button>
-        </div>
-        <div class="small file-note">
-          Pro Datei kann eine alte Klasse hochgeladen werden. Gefundene Schüler werden über <span class="mono">Klasse + Vorname + Nachname</span> zugeordnet.
-          Wenn ein Schüler in einer Leistungsübersicht gefunden wird, gilt sein <span class="mono">Ø</span>-Wert als Leistungswert statt des von Lehrkräften eingetragenen Symbols.
-        </div>
-      </div>
-
-      <div class="setup-box">
-        <h3>Abdeckung und Zuordnung</h3>
-        <div id="advancedPerformanceSummary" class="small">Noch keine Leistungsübersichten geladen.</div>
-      </div>
-    </div>
-
-    <div class="param-sections">
-      <div class="param-group">
-        <h3>Arbeits- und Sozialverhalten</h3>
-        <div class="group-note">Diese Regler wirken nur für Schüler, die in den hochgeladenen Leistungsübersichten mit <span class="mono">AV</span> und <span class="mono">SV</span> gefunden wurden.</div>
-        <div class="controls-grid compact-grid">
-          <div class="control">
-            <label><span>Arbeitsverhalten</span><span id="avModeOut">–</span></label>
-            <input id="avModeInput" type="range" min="-1" max="1" step="1" disabled />
-            <div class="hint">heterogen ← → homogen</div>
-          </div>
-          <div class="control">
-            <label><span>Gewicht Arbeitsverhalten (0–100)</span><span id="weightAvOut">–</span></label>
-            <input id="weightAvInput" type="range" min="0" max="100" step="1" disabled />
-          </div>
-          <div class="control">
-            <label><span>Sozialverhalten</span><span id="svModeOut">–</span></label>
-            <input id="svModeInput" type="range" min="-1" max="1" step="1" disabled />
-            <div class="hint">heterogen ← → homogen</div>
-          </div>
-          <div class="control">
-            <label><span>Gewicht Sozialverhalten (0–100)</span><span id="weightSvOut">–</span></label>
-            <input id="weightSvInput" type="range" min="0" max="100" step="1" disabled />
-          </div>
-        </div>
-      </div>
-
-      <div class="param-group">
-        <h3>Erweiterte Analyse</h3>
-        <div class="group-note">Überblick über die gefundenen Leistungsdaten und ihre Verteilung in den neuen Klassen.</div>
-        <div id="advancedTraitAnalysis" class="analysis-grid"></div>
       </div>
     </div>
   </div>
@@ -779,6 +756,11 @@
         <h3>Verteilung der alten Klassen</h3>
         <div id="oldClassMatrix"></div>
       </div>
+    </div>
+
+    <div style="margin-top:14px;">
+      <h3>Leistung, Arbeits- und Sozialverhalten</h3>
+      <div id="advancedTraitAnalysis" class="analysis-grid"></div>
     </div>
   </div>
   </div>
@@ -1126,7 +1108,7 @@
   function gradeTokenToNumber(v) {
     if (v === undefined || v === null || v === "") return null;
     if (typeof v === "number" && Number.isFinite(v)) return v;
-    const s = normalizeText(v).replace(",", ".").trim();
+    const s = normalizeText(v).replace(/,/g, ".").trim();
     if (!s) return null;
     if (/^\d+(\.\d+)?$/.test(s)) return Number(s);
     const m = s.match(/^(\d)([+-])$/);
@@ -1185,7 +1167,10 @@
       const oldClass = extractPerformanceClassName(rows, sheetName);
       const headerRow = rows[0] || [];
       const idxName = 1;
-      const idxAvg = headerRow.findIndex(x => normalizeText(x) === "Ø");
+      const idxAvg = headerRow.findIndex(x => {
+        const header = normalizeText(x).toLowerCase();
+        return header === "ø" || header === "leistungsschnitt";
+      });
       const idxAV = headerRow.findIndex(x => normalizeText(x).toUpperCase() === "AV");
       const idxSV = headerRow.findIndex(x => normalizeText(x).toUpperCase() === "SV");
 
@@ -1224,11 +1209,12 @@
 
     const students = workbookData.students || [];
     students.forEach(s => {
-      s.performanceScore = levelToNumeric(s.teacherLevel || s.level);
-      s.performanceSource = "teacher";
-      s.avgGrade = null;
-      s.avScore = null;
-      s.svScore = null;
+      s.level = Number.isFinite(s.inputAvgGrade) ? numericToLevel(s.inputAvgGrade) : (s.teacherLevel || s.level);
+      s.performanceScore = Number.isFinite(s.inputAvgGrade) ? s.inputAvgGrade : levelToNumeric(s.teacherLevel || s.level);
+      s.performanceSource = Number.isFinite(s.inputAvgGrade) ? "input" : "teacher";
+      s.avgGrade = Number.isFinite(s.inputAvgGrade) ? s.inputAvgGrade : null;
+      s.avScore = Number.isFinite(s.inputAvScore) ? s.inputAvScore : 2;
+      s.svScore = Number.isFinite(s.inputSvScore) ? s.inputSvScore : 2;
     });
 
     const byKey = new Map();
@@ -1293,7 +1279,14 @@
     if (!els.advancedPerformanceSummary) return;
     const docs = advancedPerformanceState.docs || [];
     if (!docs.length) {
-      els.advancedPerformanceSummary.innerHTML = "Noch keine Leistungsübersichten geladen.";
+      if (!workbookData) {
+        els.advancedPerformanceSummary.innerHTML = "Noch keine Leistungsübersichten geladen.";
+      } else {
+        const inputPerformanceStudents = workbookData.students.filter(s => s.performanceSource === "input").length;
+        const avStudents = workbookData.students.filter(s => Number.isFinite(s.avScore)).length;
+        const svStudents = workbookData.students.filter(s => Number.isFinite(s.svScore)).length;
+        els.advancedPerformanceSummary.innerHTML = `<div class="summary-list"><div><b>Leistungsschnitt aus Schülerliste:</b> ${inputPerformanceStudents}</div><div><b>Schüler mit AV:</b> ${avStudents}</div><div><b>Schüler mit SV:</b> ${svStudents}</div></div>`;
+      }
     } else {
       const matchedStudents = workbookData ? workbookData.students.filter(s => s.performanceSource === "overview").length : 0;
       const avStudents = workbookData ? workbookData.students.filter(s => Number.isFinite(s.avScore)).length : 0;
@@ -1322,7 +1315,7 @@
       return;
     }
 
-    const perfStudents = workbookData.students.filter(s => s.performanceSource === "overview");
+    const perfStudents = workbookData.students.filter(s => s.performanceSource === "input" || s.performanceSource === "overview");
     const avStudents = workbookData.students.filter(s => Number.isFinite(s.avScore));
     const svStudents = workbookData.students.filter(s => Number.isFinite(s.svScore));
 
@@ -1330,8 +1323,8 @@
       {
         title: "Übernommene Leistungsdaten",
         body: perfStudents.length
-          ? `Für ${perfStudents.length} Schüler wird jetzt der Durchschnitt <span class="mono">Ø</span> statt des Lehrerwerts genutzt.`
-          : "Noch keine Leistungsdaten aus Übersichten übernommen."
+          ? `Für ${perfStudents.length} Schüler wird der Leistungsschnitt statt des Lehrerwerts genutzt.`
+          : "Noch keine Leistungsschnitte übernommen."
       },
       {
         title: "Arbeitsverhalten (AV)",
@@ -1582,7 +1575,12 @@ function parseData(sheets) {
       const vorname = normalizeText(row.Vorname);
       const nachname = normalizeText(row.Nachname);
       const klasse = normalizeText(row.Klasse || row.AlteKlasse || row.KlasseAlt);
-      const level = normalizeLevel(row.Leistungsbereich || row.Level || row.Leistung);
+      const avgGrade = gradeTokenToNumber(row.Leistungsschnitt);
+      const level = Number.isFinite(avgGrade)
+        ? numericToLevel(avgGrade)
+        : normalizeLevel(row.Leistungsbereich || row.Level || row.Leistung);
+      const avScore = behaviorTokenToNumber(normalizeText(row.AV) ? row.AV : "b");
+      const svScore = behaviorTokenToNumber(normalizeText(row.SV) ? row.SV : "b");
       const gender = normalizeGender(row.Geschlecht || row.Gender);
 
       if (!vorname && !nachname && !klasse && !level && !gender) continue;
@@ -1599,11 +1597,14 @@ function parseData(sheets) {
         oldClass: klasse,
         teacherLevel: level,
         level,
-        performanceScore: levelToNumeric(level),
-        performanceSource: "teacher",
-        avgGrade: null,
-        avScore: null,
-        svScore: null,
+        performanceScore: Number.isFinite(avgGrade) ? avgGrade : levelToNumeric(level),
+        performanceSource: Number.isFinite(avgGrade) ? "input" : "teacher",
+        avgGrade: Number.isFinite(avgGrade) ? avgGrade : null,
+        inputAvgGrade: Number.isFinite(avgGrade) ? avgGrade : null,
+        avScore,
+        inputAvScore: avScore,
+        svScore,
+        inputSvScore: svScore,
         gender
       };
 
@@ -1612,6 +1613,12 @@ function parseData(sheets) {
       }
       if (!["m", "w"].includes(s.gender)) {
         throw new Error(`Ungültiges Geschlecht bei Schüler ${s.name}: ${s.gender}`);
+      }
+      if (!Number.isFinite(s.avScore)) {
+        throw new Error(`Ungültiges Arbeitsverhalten bei Schüler ${s.name}: ${row.AV}`);
+      }
+      if (!Number.isFinite(s.svScore)) {
+        throw new Error(`Ungültiges Sozialverhalten bei Schüler ${s.name}: ${row.SV}`);
       }
       if (studentMap.has(s.id)) {
         throw new Error(`Doppelte Schülerkennung: ${s.name} in Klasse ${klasse}`);
