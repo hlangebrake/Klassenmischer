@@ -1,0 +1,4180 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Klassenmischer – Drag & Drop</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --line: #d9dfeb;
+      --text: #1d2433;
+      --muted: #5c6780;
+      --accent: #1f6feb;
+      --accent-soft: #d9e7ff;
+      --ok: #177245;
+      --warn: #b76e00;
+      --err: #b00020;
+      --plus: #2e7d32;
+      --zero: #1976d2;
+      --minus: #ef6c00;
+      --male: #5b8def;
+      --female: #d06ab7;
+      --shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 92px 24px 24px;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    h1, h2, h3, h4 { margin: 0 0 10px; }
+    p { margin: 0 0 10px; }
+    .topnav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 4px 14px rgba(17, 24, 39, 0.08);
+    }
+    .topnav-inner {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .topnav-title {
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--text);
+      margin-right: 8px;
+    }
+    .topnav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: white;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .layout { max-width: 1500px; margin: 0 auto; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .row, .toolbar, .controls-grid, .stats-grid, .class-grid, .analysis-grid, .bar-grid, .selection-row {
+      display: grid;
+      gap: 12px;
+    }
+    .toolbar {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      align-items: start;
+    }
+    .controls-grid {
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      margin-top: 14px;
+    }
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .setup-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fbfcff;
+    }
+    .setup-box h3 {
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+    .setup-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .setup-actions button {
+      width: 100%;
+    }
+    .file-note {
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+    .param-sections {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .param-group {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fbfcff;
+    }
+    .param-group h3 {
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+    .param-group .group-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin: -2px 0 10px;
+    }
+    .summary-list {
+      display: grid;
+      gap: 6px;
+    }
+    .compact-grid {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin-top: 0;
+    }
+    .control {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fbfcff;
+    }
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    .control .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    input[type=file], input[type=number], select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+    }
+    input[type=range] {
+      width: 100%;
+    }
+    input[type=checkbox] { transform: scale(1.2); }
+    button {
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: white;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .small { font-size: 13px; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #f2f5fa;
+      padding: 1px 6px;
+      border-radius: 7px;
+    }
+    .status.ok { color: var(--ok); font-weight: bold; }
+    .status.warn { color: var(--warn); font-weight: bold; }
+    .status.err { color: var(--err); font-weight: bold; }
+    #log {
+      background: #111827;
+      color: #e6edf7;
+      padding: 12px;
+      border-radius: 10px;
+      min-height: 110px;
+      max-height: 260px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .progress-wrap {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 16px;
+      background: #e8eef8;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4a87f7, #7fb4ff);
+      transition: width 0.1s linear;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stats-grid {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      margin-top: 12px;
+    }
+    .stat-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fbfcff;
+    }
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .selection-row {
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .class-grid {
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+    .class-card {
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: white;
+      min-height: 200px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .class-card.drag-over {
+      border-color: var(--accent);
+      background: #f2f7ff;
+    }
+    .class-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #eef3fb;
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 6px;
+      margin-top: 4px;
+    }
+    details {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+      user-select: none;
+      margin-bottom: 10px;
+    }
+    .student-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      min-height: 54px;
+      align-items: stretch;
+    }
+    .student-chip {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 7px 8px;
+      background: #fafcff;
+      cursor: pointer;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+      user-select: none;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    .student-chip.has-group-color {
+      border-color: rgba(0, 0, 0, 0.12);
+    }
+    @media (max-width: 900px) {
+      .student-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 720px) {
+      .student-list {
+        grid-template-columns: 1fr;
+      }
+    }
+    .student-chip .name-unfulfilled {
+      color: #b00020;
+    }
+    .student-chip.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px rgba(31, 111, 235, 0.12);
+    }
+    .student-chip .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .legend .dot {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .analysis-grid {
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      align-items: start;
+    }
+    .analysis-block {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fbfcff;
+      min-height: 160px;
+    }
+    .table-wrap {
+      overflow: auto;
+      max-height: 360px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: white;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid #edf1f6;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f3f6fb;
+      z-index: 1;
+    }
+    .bar-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 112px 1fr 60px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .stack-bar {
+      width: 100%;
+      height: 22px;
+      background: #eef2f8;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--line);
+    }
+    .seg { height: 100%; }
+    .plus { background: var(--plus); }
+    .zero { background: var(--zero); }
+    .minus { background: var(--minus); }
+    .male { background: var(--male); }
+    .female { background: var(--female); }
+    .size-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4a87f7, #93b8ff);
+    }
+    .warn-badge, .ok-badge, .neutral-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-right: 4px;
+      margin-top: 4px;
+    }
+    .warn-badge { background: #fff0d9; color: #9a5a00; }
+    .ok-badge { background: #dbf5e7; color: #176942; }
+    .neutral-badge { background: #edf1f6; color: #526079; }
+    .empty {
+      color: var(--muted);
+      font-style: italic;
+      padding: 8px 0;
+    }
+    @media (max-width: 980px) {
+      .setup-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 760px) {
+      body { padding: 112px 14px 14px; }
+      .topnav-inner { padding: 10px 14px; }
+      .topnav-title { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="topnav">
+  <div class="topnav-inner">
+    <div class="topnav-title">Klassenmischer</div>
+    <div class="topnav-tabs" role="tablist" aria-label="Ansichten">
+      <button class="tab-btn active" data-tab="setup" type="button">SetUp</button>
+      <button class="tab-btn" data-tab="advanced" type="button">Erweiterte Einstellungen</button>
+      <button class="tab-btn" data-tab="classes" type="button">Klassenübersicht</button>
+      <button class="tab-btn" data-tab="analysis" type="button">Analyse</button>
+      <button class="tab-btn" data-tab="log" type="button">Protokoll</button>
+    </div>
+  </div>
+</div>
+<div class="layout">
+  <div id="panel-setup" class="tab-panel active">
+  <div class="card">
+    <h2>Datei und Parameter</h2>
+
+    <div class="setup-grid">
+      <div class="setup-box">
+        <h3>Datei und Aktionen</h3>
+        <input id="fileInput" type="file" accept=".ods,.xlsx,.xls,.csv" />
+        <input id="stateFileInput" type="file" accept=".json" style="display:none" />
+        <div class="small file-note">
+          Erwartete Blätter: <span class="mono">Schueler</span>, <span class="mono">Wunschgruppen</span>,
+          <span class="mono">NichtZusammen</span>, <span class="mono">SollZusammen</span>, <span class="mono">Parameter</span>
+        </div>
+        <div class="setup-actions">
+          <button id="loadBtn">Datei laden</button>
+          <button id="openStateBtn" class="secondary">Stand öffnen</button>
+          <button id="runBtn" disabled>Verteilung berechnen</button>
+          <button id="saveStateBtn" class="secondary" disabled>Stand speichern</button>
+          <button id="exportBtn" class="secondary" disabled>Ergebnis exportieren</button>
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <h3>Eingabeformat</h3>
+        <div class="small">
+          <div><b>Schueler</b>: Vorname, Nachname, Klasse, Leistungsbereich, Geschlecht</div>
+          <div><b>Wunschgruppen</b>: Gruppennummer, Klasse, Vorname, Nachname</div>
+          <div><b>NichtZusammen</b>: Klasse1, Vorname1, Nachname1, Klasse2, Vorname2, Nachname2</div>
+          <div><b>SollZusammen</b>: Klasse1, Vorname1, Nachname1, Klasse2, Vorname2, Nachname2</div>
+          <div style="margin-top:8px;">Leistung: <span class="mono">- / 0 / +</span>, Geschlecht: <span class="mono">m / w</span></div>
+          <div style="margin-top:8px;">Dieselbe <span class="mono">Gruppennummer</span> gilt jahrgangsweit auch klassenübergreifend.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="controls" class="param-sections">
+      <div class="param-group">
+        <h3>Klassenrahmen</h3>
+        <div class="group-note">Grundlegende Struktur des neuen Jahrgangs.</div>
+        <div class="controls-grid compact-grid">
+          <div class="control">
+            <label><span>Anzahl neuer Klassen</span><span id="classCountOut">–</span></label>
+            <input id="classCountInput" type="number" min="1" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Min. Klassengröße</span><span id="minClassSizeOut">–</span></label>
+            <input id="minClassSizeInput" type="number" min="1" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Max. Klassengröße</span><span id="maxClassSizeOut">–</span></label>
+            <input id="maxClassSizeInput" type="number" min="1" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Suchiterationen</span><span id="searchIterationsOut">–</span></label>
+            <input id="searchIterationsInput" type="range" min="1000" max="50000" step="1000" disabled />
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <h3>Harte Mindestregel für Wünsche</h3>
+        <div class="group-note">Diese Regel hat Vorrang vor weichen Zielen, soweit sie überhaupt erfüllbar ist.</div>
+        <div class="controls-grid compact-grid">
+          <div class="control">
+            <label><span>Mind. erfüllte Wünsche je Schüler (hart)</span><span id="minWishHardOut">–</span></label>
+            <input id="minWishHardInput" type="range" min="0" max="4" step="1" disabled />
+            <div class="hint">0 = keine harte Mindestzahl, 4 = bis zu 4 erfüllte Wünsche hart fordern</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <h3>Zielbild der neuen Klassen</h3>
+        <div class="group-note">Hier steuern Sie, wie ähnlich oder gemischt die neuen Klassen zusammengesetzt werden sollen.</div>
+        <div class="controls-grid compact-grid">
+          <div class="control">
+            <label><span>Leistungsmodus</span><span id="performanceModeOut">–</span></label>
+            <input id="performanceModeInput" type="range" min="-1" max="1" step="1" disabled />
+            <div class="hint">heterogen ← → homogen</div>
+          </div>
+          <div class="control">
+            <label><span>Geschlechtermodus</span><span id="genderModeOut">–</span></label>
+            <input id="genderModeInput" type="range" min="-1" max="1" step="1" disabled />
+            <div class="hint">heterogen ← → homogen</div>
+          </div>
+          <div class="control">
+            <label><span>Toleranz alte Klassen</span><span id="oldClassToleranceOut">–</span></label>
+            <input id="oldClassToleranceInput" type="range" min="0" max="8" step="1" disabled />
+            <div class="hint">Wie stark die Verteilung der alten Klassen voneinander abweichen darf.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <h3>Gewichte für weiche Wunsch- und Lehrerregeln</h3>
+        <div class="group-note">0 ignoriert die jeweilige weiche Regel, 100 macht sie nahezu hart.</div>
+        <div class="controls-grid compact-grid">
+          <div class="control">
+            <label><span>Gewicht Wunschgruppen (0–100)</span><span id="weightGroupsOut">–</span></label>
+            <input id="weightGroupsInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Gewicht NichtZusammen (0–100)</span><span id="weightForbiddenOut">–</span></label>
+            <input id="weightForbiddenInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Gewicht SollZusammen (0–100)</span><span id="weightTogetherOut">–</span></label>
+            <input id="weightTogetherInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <h3>Gewichte für die Zusammensetzung der Klassen</h3>
+        <div class="group-note">Diese Regler beeinflussen die Balance der gesamten Klassenstruktur.</div>
+        <div class="controls-grid compact-grid">
+          <div class="control">
+            <label><span>Gewicht Leistung (0–100)</span><span id="weightPerformanceOut">–</span></label>
+            <input id="weightPerformanceInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Gewicht Geschlecht (0–100)</span><span id="weightGenderOut">–</span></label>
+            <input id="weightGenderInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Gewicht alte Klassen (0–100)</span><span id="weightOldClassOut">–</span></label>
+            <input id="weightOldClassInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Status und Fortschritt</h2>
+    <div id="status" class="status">Noch keine Datei geladen.</div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <div class="progress-meta">
+        <span id="progressText">Noch keine Berechnung gestartet.</span>
+        <span id="bestScoreText">Bester Score: –</span>
+        <span id="etaText">Restzeit: –</span>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="panel-advanced" class="tab-panel">
+  <div class="card">
+    <h2>Erweiterte Einstellungen</h2>
+    <div class="setup-grid">
+      <div class="setup-box">
+        <h3>Leistungsübersichten hochladen</h3>
+        <input id="performanceFilesInput" type="file" accept=".ods,.xlsx,.xls,.csv" multiple />
+        <div class="setup-actions">
+          <button id="clearPerformanceFilesBtn" class="secondary">Leistungsübersichten löschen</button>
+        </div>
+        <div class="small file-note">
+          Pro Datei kann eine alte Klasse hochgeladen werden. Gefundene Schüler werden über <span class="mono">Klasse + Vorname + Nachname</span> zugeordnet.
+          Wenn ein Schüler in einer Leistungsübersicht gefunden wird, gilt sein <span class="mono">Ø</span>-Wert als Leistungswert statt des von Lehrkräften eingetragenen Symbols.
+        </div>
+      </div>
+
+      <div class="setup-box">
+        <h3>Abdeckung und Zuordnung</h3>
+        <div id="advancedPerformanceSummary" class="small">Noch keine Leistungsübersichten geladen.</div>
+      </div>
+    </div>
+
+    <div class="param-sections">
+      <div class="param-group">
+        <h3>Arbeits- und Sozialverhalten</h3>
+        <div class="group-note">Diese Regler wirken nur für Schüler, die in den hochgeladenen Leistungsübersichten mit <span class="mono">AV</span> und <span class="mono">SV</span> gefunden wurden.</div>
+        <div class="controls-grid compact-grid">
+          <div class="control">
+            <label><span>Arbeitsverhalten</span><span id="avModeOut">–</span></label>
+            <input id="avModeInput" type="range" min="-1" max="1" step="1" disabled />
+            <div class="hint">heterogen ← → homogen</div>
+          </div>
+          <div class="control">
+            <label><span>Gewicht Arbeitsverhalten (0–100)</span><span id="weightAvOut">–</span></label>
+            <input id="weightAvInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+          <div class="control">
+            <label><span>Sozialverhalten</span><span id="svModeOut">–</span></label>
+            <input id="svModeInput" type="range" min="-1" max="1" step="1" disabled />
+            <div class="hint">heterogen ← → homogen</div>
+          </div>
+          <div class="control">
+            <label><span>Gewicht Sozialverhalten (0–100)</span><span id="weightSvOut">–</span></label>
+            <input id="weightSvInput" type="range" min="0" max="100" step="1" disabled />
+          </div>
+        </div>
+      </div>
+
+      <div class="param-group">
+        <h3>Erweiterte Analyse</h3>
+        <div class="group-note">Überblick über die gefundenen Leistungsdaten und ihre Verteilung in den neuen Klassen.</div>
+        <div id="advancedTraitAnalysis" class="analysis-grid"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="panel-classes" class="tab-panel">
+  <div class="card">
+    <h2>Klassenübersicht</h2>
+    <div class="selection-row">
+      <div class="small" id="selectionInfo">Noch keine berechneten Klassen.</div>
+      <label class="small" for="classSortSelect"><b>Sortierung:</b></label>
+      <select id="classSortSelect" title="Legt fest, in welcher Reihenfolge Schülerinnen und Schüler innerhalb der neuen Klassen angezeigt werden.">
+        <option value="oldClass_lastName" selected>Alte Klasse, dann Nachname</option>
+        <option value="lastName">Nachname</option>
+        <option value="firstName">Vorname</option>
+        <option value="group_lastName">Gruppenzugehörigkeit, dann Nachname</option>
+      </select>
+      <button id="exportClassesExcelBtn" class="secondary" disabled>Klassen als Excel</button>
+      <button id="exportClassesPdfBtn" class="secondary" disabled>Klassen drucken / PDF</button>
+      <label class="small" title="Hebt Schülerinnen und Schüler derselben Wunschgruppe im Export farblich hervor. Jede Gruppe erhält eine eigene Farbe.">
+        <input id="exportGroupColorsInput" type="checkbox" />
+        Wunschgruppen farbig markieren
+      </label>
+      <button id="clearSelectionBtn" class="secondary" disabled>Auswahl aufheben</button>
+      <button id="recalcAnalysisBtn" class="secondary" disabled>Analyse neu berechnen</button>
+    </div>
+    <div class="small" style="margin-bottom:12px;">
+      Mehrere Schüler per Klick auswählen und einen ausgewählten Schüler auf eine andere Klasse ziehen.
+      Beim Ablegen werden alle ausgewählten Schüler gemeinsam verschoben und die Analyse aktualisiert.
+    </div>
+    <div id="classOverview" class="class-grid">
+      <div class="empty">Noch kein Ergebnis vorhanden.</div>
+    </div>
+  </div>
+  </div>
+
+  <div id="panel-analysis" class="tab-panel">
+  <div class="card">
+    <h2>Analyse</h2>
+    <div id="analysisKpis" class="stats-grid"></div>
+    <div class="analysis-grid" style="margin-top:14px;">
+      <div class="analysis-block">
+        <h3>Nicht berücksichtigte Wünsche</h3>
+        <div id="unmetWishTable"></div>
+      </div>
+      <div class="analysis-block">
+        <h3>Schüler ohne erfüllten Wunsch</h3>
+        <div id="noWishTable"></div>
+      </div>
+      <div class="analysis-block">
+        <h3>Konflikte und Regelhinweise</h3>
+        <div id="conflictSummary"></div>
+      </div>
+      <div class="analysis-block">
+        <h3>Klassenvergleich</h3>
+        <div id="classComparison"></div>
+      </div>
+    </div>
+
+    <div class="analysis-grid" style="margin-top:14px;">
+      <div class="analysis-block">
+        <h3>Klassengrößen</h3>
+        <div id="sizeBars" class="bar-grid"></div>
+      </div>
+      <div class="analysis-block">
+        <h3>Leistungsverteilung</h3>
+        <div id="performanceBars" class="bar-grid"></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--plus)"></span>+</span>
+          <span><span class="dot" style="background:var(--zero)"></span>0</span>
+          <span><span class="dot" style="background:var(--minus)"></span>-</span>
+        </div>
+      </div>
+      <div class="analysis-block">
+        <h3>Geschlechterverteilung</h3>
+        <div id="genderBars" class="bar-grid"></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--male)"></span>m</span>
+          <span><span class="dot" style="background:var(--female)"></span>w</span>
+        </div>
+      </div>
+      <div class="analysis-block">
+        <h3>Verteilung der alten Klassen</h3>
+        <div id="oldClassMatrix"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="panel-log" class="tab-panel">
+  <div class="card">
+    <h2>Protokoll</h2>
+    <div id="log"></div>
+  </div>
+  </div>
+</div>
+<script>
+(() => {
+  const els = {
+    fileInput: document.getElementById("fileInput"),
+    stateFileInput: document.getElementById("stateFileInput"),
+    performanceFilesInput: document.getElementById("performanceFilesInput"),
+    clearPerformanceFilesBtn: document.getElementById("clearPerformanceFilesBtn"),
+    loadBtn: document.getElementById("loadBtn"),
+    openStateBtn: document.getElementById("openStateBtn"),
+    runBtn: document.getElementById("runBtn"),
+    saveStateBtn: document.getElementById("saveStateBtn"),
+    exportBtn: document.getElementById("exportBtn"),
+    clearSelectionBtn: document.getElementById("clearSelectionBtn"),
+    recalcAnalysisBtn: document.getElementById("recalcAnalysisBtn"),
+    status: document.getElementById("status"),
+    advancedPerformanceSummary: document.getElementById("advancedPerformanceSummary"),
+    advancedTraitAnalysis: document.getElementById("advancedTraitAnalysis"),
+    log: document.getElementById("log"),
+    progressFill: document.getElementById("progressFill"),
+    progressText: document.getElementById("progressText"),
+    bestScoreText: document.getElementById("bestScoreText"),
+    etaText: document.getElementById("etaText"),
+    classOverview: document.getElementById("classOverview"),
+    classSortSelect: document.getElementById("classSortSelect"),
+    exportClassesExcelBtn: document.getElementById("exportClassesExcelBtn"),
+    exportClassesPdfBtn: document.getElementById("exportClassesPdfBtn"),
+    exportGroupColorsInput: document.getElementById("exportGroupColorsInput"),
+    selectionInfo: document.getElementById("selectionInfo"),
+    analysisKpis: document.getElementById("analysisKpis"),
+    unmetWishTable: document.getElementById("unmetWishTable"),
+    noWishTable: document.getElementById("noWishTable"),
+    conflictSummary: document.getElementById("conflictSummary"),
+    classComparison: document.getElementById("classComparison"),
+    sizeBars: document.getElementById("sizeBars"),
+    performanceBars: document.getElementById("performanceBars"),
+    genderBars: document.getElementById("genderBars"),
+    oldClassMatrix: document.getElementById("oldClassMatrix"),
+    classCountInput: document.getElementById("classCountInput"),
+    minClassSizeInput: document.getElementById("minClassSizeInput"),
+    maxClassSizeInput: document.getElementById("maxClassSizeInput"),
+    minWishHardInput: document.getElementById("minWishHardInput"),
+    performanceModeInput: document.getElementById("performanceModeInput"),
+    genderModeInput: document.getElementById("genderModeInput"),
+    oldClassToleranceInput: document.getElementById("oldClassToleranceInput"),
+    searchIterationsInput: document.getElementById("searchIterationsInput"),
+    weightGroupsInput: document.getElementById("weightGroupsInput"),
+    weightPerformanceInput: document.getElementById("weightPerformanceInput"),
+    weightGenderInput: document.getElementById("weightGenderInput"),
+    weightOldClassInput: document.getElementById("weightOldClassInput"),
+    weightForbiddenInput: document.getElementById("weightForbiddenInput"),
+    weightTogetherInput: document.getElementById("weightTogetherInput"),
+    avModeInput: document.getElementById("avModeInput"),
+    weightAvInput: document.getElementById("weightAvInput"),
+    svModeInput: document.getElementById("svModeInput"),
+    weightSvInput: document.getElementById("weightSvInput"),
+    classCountOut: document.getElementById("classCountOut"),
+    minClassSizeOut: document.getElementById("minClassSizeOut"),
+    maxClassSizeOut: document.getElementById("maxClassSizeOut"),
+    minWishHardOut: document.getElementById("minWishHardOut"),
+    performanceModeOut: document.getElementById("performanceModeOut"),
+    genderModeOut: document.getElementById("genderModeOut"),
+    oldClassToleranceOut: document.getElementById("oldClassToleranceOut"),
+    searchIterationsOut: document.getElementById("searchIterationsOut"),
+    weightGroupsOut: document.getElementById("weightGroupsOut"),
+    weightPerformanceOut: document.getElementById("weightPerformanceOut"),
+    weightGenderOut: document.getElementById("weightGenderOut"),
+    weightOldClassOut: document.getElementById("weightOldClassOut"),
+    weightForbiddenOut: document.getElementById("weightForbiddenOut"),
+    weightTogetherOut: document.getElementById("weightTogetherOut"),
+    avModeOut: document.getElementById("avModeOut"),
+    weightAvOut: document.getElementById("weightAvOut"),
+    svModeOut: document.getElementById("svModeOut"),
+    weightSvOut: document.getElementById("weightSvOut")
+  };
+
+  let workbookData = null;
+  let selectedWorkbookFile = null;
+  let currentResult = null;
+  let currentClassSortMode = "oldClass_lastName";
+  let advancedPerformanceState = { docs: [], totalRows: 0, matchedRows: 0, unmatchedRows: [], classSummaries: [] };
+  const selectedStudents = new Set();
+  const expandedClasses = new Set();
+
+  function log(msg) {
+    els.log.textContent += msg + "\n";
+    els.log.scrollTop = els.log.scrollHeight;
+    console.log(msg);
+  }
+
+  function clearLog() {
+    els.log.textContent = "";
+  }
+
+  function setStatus(text, kind = "") {
+    els.status.className = "status " + kind;
+    els.status.innerHTML = text;
+  }
+
+  function resetProgress() {
+    els.progressFill.style.width = "0%";
+    els.progressText.textContent = "Noch keine Berechnung gestartet.";
+    els.bestScoreText.textContent = "Bester Score: –";
+    els.etaText.textContent = "Restzeit: –";
+  }
+
+  function updateProgress(progress, bestScore, etaSeconds, label) {
+    els.progressFill.style.width = `${Math.max(0, Math.min(100, progress * 100))}%`;
+    els.progressText.textContent = label || `Fortschritt: ${(progress * 100).toFixed(1)} %`;
+    els.bestScoreText.textContent = `Bester Score: ${bestScore ?? "–"}`;
+    if (etaSeconds === null || !Number.isFinite(etaSeconds)) {
+      els.etaText.textContent = "Restzeit: –";
+    } else {
+      const sec = Math.max(0, Math.round(etaSeconds));
+      els.etaText.textContent = `Restzeit: ${sec}s`;
+    }
+  }
+
+  function normalizeText(v) {
+    if (v === undefined || v === null) return "";
+    return String(v).trim();
+  }
+
+  function htmlEscape(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function toInt(v, fallback = 0) {
+    const n = parseInt(String(v).trim(), 10);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function indexToLetters(index) {
+    let n = index;
+    let out = "";
+    do {
+      out = String.fromCharCode(97 + (n % 26)) + out;
+      n = Math.floor(n / 26) - 1;
+    } while (n >= 0);
+    return out;
+  }
+
+  function buildClassLabels(oldClasses, classCount) {
+    const parsed = oldClasses.map(name => normalizeText(name).match(/^(\d+)\s*([A-Za-z]+)?$/));
+    const sameGrade = parsed.length && parsed.every(Boolean) && new Set(parsed.map(m => m[1])).size === 1;
+
+    if (sameGrade) {
+      const nextGrade = String(Number(parsed[0][1]) + 1);
+      const suffixes = parsed.map(m => (m[2] || "").toLowerCase()).filter(Boolean);
+      const labelSuffixes = suffixes.length >= classCount
+        ? suffixes.slice(0, classCount)
+        : Array.from({ length: classCount }, (_, idx) => indexToLetters(idx));
+      return labelSuffixes.map(suffix => `${nextGrade}${suffix}`);
+    }
+
+    return Array.from({ length: classCount }, (_, idx) => `NeueKlasse_${idx + 1}`);
+  }
+
+  function getClassLabel(index, structures = null) {
+    const labels = structures?.classLabels || currentResult?.structures?.classLabels || null;
+    if (labels && labels[index]) return labels[index];
+    return `NeueKlasse_${index + 1}`;
+  }
+
+  function getSortModeLabel(sortMode = currentClassSortMode) {
+    if (sortMode === "group_lastName") return "Gruppenzugehörigkeit, dann Nachname";
+    if (sortMode === "lastName") return "Nachname";
+    if (sortMode === "firstName") return "Vorname";
+    return "Alte Klasse, dann Nachname";
+  }
+
+  function sortStudentIds(memberIds, structures, sortMode = currentClassSortMode) {
+    const ids = [...memberIds];
+    const colorContext = sortMode === "group_lastName" ? buildWishGroupColorContext() : null;
+
+    ids.sort((a, b) => {
+      const sa = structures.studentById.get(a);
+      const sb = structures.studentById.get(b);
+      if (!sa || !sb) return String(a).localeCompare(String(b), "de");
+
+      if (sortMode === "group_lastName") {
+        const ga = colorContext.studentGroupId[a] || "~";
+        const gb = colorContext.studentGroupId[b] || "~";
+        const ha = colorContext.studentHasFulfilledWish[a] ? 0 : 1;
+        const hb = colorContext.studentHasFulfilledWish[b] ? 0 : 1;
+        return ha - hb ||
+               ga.localeCompare(gb, "de") ||
+               sa.lastName.localeCompare(sb.lastName, "de") ||
+               sa.firstName.localeCompare(sb.firstName, "de") ||
+               sa.oldClass.localeCompare(sb.oldClass, "de");
+      }
+
+      if (sortMode === "firstName") {
+        return sa.firstName.localeCompare(sb.firstName, "de") ||
+               sa.lastName.localeCompare(sb.lastName, "de") ||
+               sa.oldClass.localeCompare(sb.oldClass, "de");
+      }
+
+      if (sortMode === "lastName") {
+        return sa.lastName.localeCompare(sb.lastName, "de") ||
+               sa.firstName.localeCompare(sb.firstName, "de") ||
+               sa.oldClass.localeCompare(sb.oldClass, "de");
+      }
+
+      return sa.oldClass.localeCompare(sb.oldClass, "de") ||
+             sa.lastName.localeCompare(sb.lastName, "de") ||
+             sa.firstName.localeCompare(sb.firstName, "de");
+    });
+    return ids;
+  }
+
+  function applySliderTooltips() {
+    const tips = {
+      performanceModeInput: "Legt fest, ob die neuen Klassen nach Leistung eher gemischt (heterogen) oder eher ähnlich zusammengesetzt (homogen) sein sollen.",
+      genderModeInput: "Legt fest, ob die neuen Klassen beim Geschlecht eher gemischt (heterogen) oder eher ähnlich zusammengesetzt (homogen) sein sollen.",
+      oldClassToleranceInput: "Bestimmt, wie stark die Verteilung der alten Klassen auf die neuen Klassen voneinander abweichen darf.",
+      searchIterationsInput: "Steuert das Suchbudget des Algorithmus. Höhere Werte können bessere Lösungen liefern, brauchen aber mehr Zeit.",
+      weightGroupsInput: "0 ignoriert weiche Wunschgruppen. Bei aktiver harter Mindestzahl erfüllter Wünsche wird diese weiche Regel bewusst feiner und schwächer behandelt, damit Gruppen stärker auseinandergezogen werden können.",
+      weightPerformanceInput: "0 ignoriert die Leistungsverteilung. 100 behandelt den gewählten Leistungsmodus nahezu wie eine harte Regel.",
+      weightGenderInput: "0 ignoriert die Geschlechterverteilung. 100 behandelt den gewählten Geschlechtsmodus nahezu wie eine harte Regel.",
+      weightOldClassInput: "0 ignoriert die Verteilung der alten Klassen. 100 behandelt eine ausgeglichene Verteilung nahezu wie eine harte Regel.",
+      weightForbiddenInput: "0 ignoriert die NichtZusammen-Regeln. Kleine Werte wirken nur leicht, hohe Werte immer stärker. Erst 100 behandelt Verbots-Paare nahezu wie eine harte Regel.",
+      weightTogetherInput: "0 ignoriert die SollZusammen-Regeln. Kleine Werte wirken leicht, hohe Werte immer stärker. Erst 100 behandelt SollZusammen-Paare nahezu wie eine harte Regel.",
+      minWishHardInput: "Legt als harte Mindestregel fest, wie viele Wunschpartner jeder Schüler mindestens erfüllt bekommen soll. 0 bedeutet keine harte Mindestzahl. Bei 4 wird – soweit möglich – für jeden Schüler bis zu vier erfüllte Wünsche hart eingefordert.",
+      avModeInput: "Steuert, ob Arbeitsverhalten in den neuen Klassen eher gemischt oder eher ähnlich verteilt sein soll.",
+      weightAvInput: "0 ignoriert das Arbeitsverhalten, 100 behandelt den gewählten AV-Modus nahezu wie eine harte Regel.",
+      svModeInput: "Steuert, ob Sozialverhalten in den neuen Klassen eher gemischt oder eher ähnlich verteilt sein soll.",
+      weightSvInput: "0 ignoriert das Sozialverhalten, 100 behandelt den gewählten SV-Modus nahezu wie eine harte Regel."
+    };
+
+    Object.entries(tips).forEach(([key, text]) => {
+      if (els[key]) els[key].title = text;
+    });
+  }
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function sample(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function sleepFrame() {
+    return new Promise(resolve => requestAnimationFrame(resolve));
+  }
+
+  function normalizeIdPart(v) {
+    return String(v ?? "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, "_")
+      .replace(/[^a-z0-9_\-]/g, "");
+  }
+
+  function makeStudentId(klasse, vorname, nachname) {
+    return `${normalizeIdPart(klasse)}__${normalizeIdPart(vorname)}__${normalizeIdPart(nachname)}`;
+  }
+
+  function makeGroupId(gruppennummer) {
+    return `gruppe_${normalizeIdPart(gruppennummer)}`;
+  }
+
+  function normalizeLevel(v) {
+    const x = normalizeText(v).toLowerCase();
+    if (x === "+" || x === "plus" || x === "oben") return "+";
+    if (x === "0" || x === "null" || x === "mitte") return "0";
+    if (x === "-" || x === "minus" || x === "unten") return "-";
+    return x;
+  }
+
+  function normalizeGender(v) {
+    const x = normalizeText(v).toLowerCase();
+    if (x === "m" || x === "maennlich" || x === "männlich") return "m";
+    if (x === "w" || x === "weiblich") return "w";
+    return x;
+  }
+
+  function modeFromSlider(v) {
+    const x = Number(v);
+    return x < 0 ? "heterogen" : x > 0 ? "homogen" : "ausgeglichen";
+  }
+
+  function sliderFromMode(mode) {
+    if (mode === "heterogen") return -1;
+    if (mode === "homogen") return 1;
+    return 0;
+  }
+
+
+  function levelToNumeric(level) {
+    if (level === "+") return 2.0;
+    if (level === "0") return 3.5;
+    if (level === "-") return 5.0;
+    return 3.5;
+  }
+
+  function numericToLevel(score) {
+    const x = Number(score);
+    if (!Number.isFinite(x)) return "0";
+    if (x <= 2.75) return "+";
+    if (x >= 4.0) return "-";
+    return "0";
+  }
+
+  function normalizeFullName(v) {
+    return normalizeText(v)
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ä/g, "ae")
+      .replace(/ö/g, "oe")
+      .replace(/ü/g, "ue")
+      .replace(/ß/g, "ss")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function gradeTokenToNumber(v) {
+    if (v === undefined || v === null || v === "") return null;
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    const s = normalizeText(v).replace(",", ".").trim();
+    if (!s) return null;
+    if (/^\d+(\.\d+)?$/.test(s)) return Number(s);
+    const m = s.match(/^(\d)([+-])$/);
+    if (m) {
+      const base = Number(m[1]);
+      return base + (m[2] === "+" ? -0.3 : 0.3);
+    }
+    return null;
+  }
+
+  function behaviorTokenToNumber(v) {
+    if (v === undefined || v === null || v === "") return null;
+    const s = normalizeText(v).toLowerCase();
+    if (!s) return null;
+    if (/^[a-f]$/.test(s)) return { a:1, b:2, c:3, d:4, e:5, f:6 }[s];
+    const n = gradeTokenToNumber(s);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function meanOf(values) {
+    const arr = (values || []).filter(v => Number.isFinite(v));
+    if (!arr.length) return null;
+    return arr.reduce((a,b)=>a+b,0) / arr.length;
+  }
+
+  function averageAbsDiff(values) {
+    const arr = (values || []).filter(v => Number.isFinite(v));
+    if (arr.length < 2) return 0;
+    let total = 0, count = 0;
+    for (let i = 0; i < arr.length; i++) {
+      for (let j = i + 1; j < arr.length; j++) {
+        total += Math.abs(arr[i] - arr[j]);
+        count++;
+      }
+    }
+    return count ? total / count : 0;
+  }
+
+  function extractPerformanceClassName(rows, fallbackSheetName = "") {
+    const first = normalizeText(rows?.[0]?.[0] || "");
+    const m = first.match(/klasse\s*:\s*([0-9]+[a-z])/i);
+    if (m) return m[1];
+    const s = normalizeText(fallbackSheetName);
+    const m2 = s.match(/([0-9]+[a-z])/i);
+    return m2 ? m2[1] : s;
+  }
+
+  async function parsePerformanceWorkbookFile(file) {
+    const buffer = await file.arrayBuffer();
+    const wb = XLSX.read(buffer, { type: "array" });
+    const docs = [];
+    wb.SheetNames.forEach(sheetName => {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
+      if (!rows.length) return;
+
+      const oldClass = extractPerformanceClassName(rows, sheetName);
+      const headerRow = rows[0] || [];
+      const idxName = 1;
+      const idxAvg = headerRow.findIndex(x => normalizeText(x) === "Ø");
+      const idxAV = headerRow.findIndex(x => normalizeText(x).toUpperCase() === "AV");
+      const idxSV = headerRow.findIndex(x => normalizeText(x).toUpperCase() === "SV");
+
+      const entries = [];
+      for (let r = 2; r < rows.length; r++) {
+        const row = rows[r] || [];
+        const fullName = normalizeText(row[idxName]);
+        if (!fullName) continue;
+        const avg = gradeTokenToNumber(idxAvg >= 0 ? row[idxAvg] : null);
+        const av = behaviorTokenToNumber(idxAV >= 0 ? row[idxAV] : null);
+        const sv = behaviorTokenToNumber(idxSV >= 0 ? row[idxSV] : null);
+        entries.push({
+          fullName,
+          oldClass,
+          avgGrade: avg,
+          avScore: av,
+          svScore: sv
+        });
+      }
+
+      docs.push({
+        fileName: file.name,
+        sheetName,
+        oldClass,
+        entries
+      });
+    });
+    return docs;
+  }
+
+  function applyAdvancedProfilesToWorkbookData() {
+    if (!workbookData) {
+      updateAdvancedSummaryUI();
+      return;
+    }
+
+    const students = workbookData.students || [];
+    students.forEach(s => {
+      s.performanceScore = levelToNumeric(s.teacherLevel || s.level);
+      s.performanceSource = "teacher";
+      s.avgGrade = null;
+      s.avScore = null;
+      s.svScore = null;
+    });
+
+    const byKey = new Map();
+    students.forEach(s => {
+      byKey.set(`${normalizeIdPart(s.oldClass)}__${normalizeFullName(`${s.firstName} ${s.lastName}`)}`, s);
+    });
+
+    let totalRows = 0;
+    let matchedRows = 0;
+    const unmatchedRows = [];
+    const classSummaries = [];
+
+    (advancedPerformanceState.docs || []).forEach(doc => {
+      let matchedInDoc = 0;
+      doc.entries.forEach(entry => {
+        totalRows++;
+        const key = `${normalizeIdPart(entry.oldClass)}__${normalizeFullName(entry.fullName)}`;
+        const student = byKey.get(key);
+        if (student) {
+          matchedRows++;
+          matchedInDoc++;
+          if (Number.isFinite(entry.avgGrade)) {
+            student.avgGrade = entry.avgGrade;
+            student.performanceScore = entry.avgGrade;
+            student.level = numericToLevel(entry.avgGrade);
+            student.performanceSource = "overview";
+          }
+          if (Number.isFinite(entry.avScore)) student.avScore = entry.avScore;
+          if (Number.isFinite(entry.svScore)) student.svScore = entry.svScore;
+        } else {
+          unmatchedRows.push({ className: entry.oldClass, fullName: entry.fullName, fileName: doc.fileName });
+        }
+      });
+      classSummaries.push({
+        fileName: doc.fileName,
+        sheetName: doc.sheetName,
+        oldClass: doc.oldClass,
+        rows: doc.entries.length,
+        matched: matchedInDoc
+      });
+    });
+
+    advancedPerformanceState.totalRows = totalRows;
+    advancedPerformanceState.matchedRows = matchedRows;
+    advancedPerformanceState.unmatchedRows = unmatchedRows;
+    advancedPerformanceState.classSummaries = classSummaries;
+
+    updateAdvancedSummaryUI();
+
+    if (currentResult) {
+      const structures = buildStructures(workbookData);
+      const recomputed = computeStats(currentResult.studentAssignment, workbookData, structures);
+      currentResult.structures = structures;
+      currentResult.classes = recomputed.classes;
+      currentResult.stats = recomputed.stats;
+      currentResult.score = scoreAssignment(currentResult.studentAssignment, workbookData, structures);
+      renderAllResultViews();
+    }
+  }
+
+  function updateAdvancedSummaryUI() {
+    if (!els.advancedPerformanceSummary) return;
+    const docs = advancedPerformanceState.docs || [];
+    if (!docs.length) {
+      els.advancedPerformanceSummary.innerHTML = "Noch keine Leistungsübersichten geladen.";
+    } else {
+      const matchedStudents = workbookData ? workbookData.students.filter(s => s.performanceSource === "overview").length : 0;
+      const avStudents = workbookData ? workbookData.students.filter(s => Number.isFinite(s.avScore)).length : 0;
+      const svStudents = workbookData ? workbookData.students.filter(s => Number.isFinite(s.svScore)).length : 0;
+      const rows = [
+        `<div><b>Dateien/Sheets:</b> ${docs.length}</div>`,
+        `<div><b>Erkannte Zeilen:</b> ${advancedPerformanceState.totalRows || 0}</div>`,
+        `<div><b>Davon zugeordnet:</b> ${advancedPerformanceState.matchedRows || 0}</div>`,
+        `<div><b>Schüler mit Ø aus Übersicht:</b> ${matchedStudents}</div>`,
+        `<div><b>Schüler mit AV:</b> ${avStudents}</div>`,
+        `<div><b>Schüler mit SV:</b> ${svStudents}</div>`
+      ];
+      if ((advancedPerformanceState.unmatchedRows || []).length) {
+        const preview = advancedPerformanceState.unmatchedRows.slice(0, 8)
+          .map(x => `${x.fullName} (${x.className})`)
+          .join(", ");
+        rows.push(`<div><b>Nicht zugeordnet:</b> ${advancedPerformanceState.unmatchedRows.length}</div>`);
+        rows.push(`<div class="small">${preview}${advancedPerformanceState.unmatchedRows.length > 8 ? " …" : ""}</div>`);
+      }
+      els.advancedPerformanceSummary.innerHTML = `<div class="summary-list">${rows.join("")}</div>`;
+    }
+
+    if (!els.advancedTraitAnalysis) return;
+    if (!workbookData) {
+      els.advancedTraitAnalysis.innerHTML = "";
+      return;
+    }
+
+    const perfStudents = workbookData.students.filter(s => s.performanceSource === "overview");
+    const avStudents = workbookData.students.filter(s => Number.isFinite(s.avScore));
+    const svStudents = workbookData.students.filter(s => Number.isFinite(s.svScore));
+
+    const cards = [
+      {
+        title: "Übernommene Leistungsdaten",
+        body: perfStudents.length
+          ? `Für ${perfStudents.length} Schüler wird jetzt der Durchschnitt <span class="mono">Ø</span> statt des Lehrerwerts genutzt.`
+          : "Noch keine Leistungsdaten aus Übersichten übernommen."
+      },
+      {
+        title: "Arbeitsverhalten (AV)",
+        body: avStudents.length
+          ? `Für ${avStudents.length} Schüler liegt AV vor. Gesamtmittel: <b>${(meanOf(avStudents.map(s => s.avScore)) || 0).toFixed(2)}</b>.`
+          : "Noch keine AV-Daten gefunden."
+      },
+      {
+        title: "Sozialverhalten (SV)",
+        body: svStudents.length
+          ? `Für ${svStudents.length} Schüler liegt SV vor. Gesamtmittel: <b>${(meanOf(svStudents.map(s => s.svScore)) || 0).toFixed(2)}</b>.`
+          : "Noch keine SV-Daten gefunden."
+      }
+    ];
+
+    if (currentResult) {
+      const rows = currentResult.stats.map((st, idx) => {
+        const perfMean = Number.isFinite(st.performanceMean) ? st.performanceMean.toFixed(2) : "–";
+        const avMean = Number.isFinite(st.avMean) ? st.avMean.toFixed(2) : "–";
+        const svMean = Number.isFinite(st.svMean) ? st.svMean.toFixed(2) : "–";
+        return `<tr><td>${getClassLabel(idx, currentResult.structures)}</td><td>${perfMean}</td><td>${avMean}</td><td>${svMean}</td></tr>`;
+      }).join("");
+      cards.push({
+        title: "Mittelwerte je neuer Klasse",
+        body: `<table><thead><tr><th>Klasse</th><th>Ø Leistung</th><th>Ø AV</th><th>Ø SV</th></tr></thead><tbody>${rows}</tbody></table>`
+      });
+    }
+
+    els.advancedTraitAnalysis.innerHTML = cards.map(card => `<div class="analysis-block"><h3>${card.title}</h3><div>${card.body}</div></div>`).join("");
+  }
+
+  function parseWorkbook(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = e.target.result;
+          let wb;
+          if (file.name.toLowerCase().endsWith(".csv")) {
+            wb = XLSX.read(data, { type: "string" });
+          } else {
+            wb = XLSX.read(data, { type: "binary" });
+          }
+          const sheets = {};
+          for (const sheetName of wb.SheetNames) {
+            sheets[sheetName] = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+          }
+          resolve({ workbook: wb, sheets });
+        } catch (err) {
+          reject(err);
+        }
+      };
+      if (file.name.toLowerCase().endsWith(".csv")) {
+        reader.readAsText(file, "utf-8");
+      } else {
+        reader.readAsBinaryString(file);
+      }
+    });
+  }
+
+  function requireSheet(sheets, name) {
+    if (!sheets[name]) throw new Error(`Fehlendes Blatt: ${name}`);
+    return sheets[name];
+  }
+
+  
+
+  function serializeWorkbookData(data) {
+    return {
+      students: (data.students || []).map(s => ({ ...s })),
+      inputGroups: (data.inputGroups || []).map(g => ({ id: g.id, members: [...g.members] })),
+      forbiddenPairs: (data.forbiddenPairs || []).map(pair => [...pair]),
+      togetherPairs: (data.togetherPairs || []).map(pair => [...pair]),
+      config: { ...(data.config || {}) }
+    };
+  }
+
+  function restoreWorkbookData(serialized) {
+    if (!serialized || !Array.isArray(serialized.students) || !serialized.config) {
+      throw new Error("Die gespeicherten Datensatzdaten sind unvollständig.");
+    }
+
+    const students = serialized.students.map(s => ({ ...s }));
+    const studentMap = new Map(students.map(s => [s.id, s]));
+    const rawGroups = new Map();
+
+    (serialized.inputGroups || []).forEach(group => {
+      if (group && group.id) rawGroups.set(group.id, new Set(group.members || []));
+    });
+
+    const inputGroups = Array.from(rawGroups.entries()).map(([id, members]) => ({
+      id,
+      members: [...members]
+    }));
+
+    return validateData({
+      students,
+      studentMap,
+      rawGroups,
+      inputGroups,
+      forbiddenPairs: (serialized.forbiddenPairs || []).map(pair => [...pair]),
+      togetherPairs: (serialized.togetherPairs || []).map(pair => [...pair]),
+      config: { weightForbidden: 100, weightTogether: 50, ...serialized.config }
+    });
+  }
+
+  function serializeSessionState() {
+    if (!workbookData) throw new Error("Es ist noch kein Datensatz geladen.");
+
+    return {
+      app: "Klassenmischer",
+      version: 1,
+      savedAt: new Date().toISOString(),
+      workbookData: serializeWorkbookData(workbookData),
+      ui: {
+        classSortMode: currentClassSortMode,
+        expandedClasses: [...expandedClasses]
+      },
+      advancedPerformanceState,
+      currentResult: currentResult ? {
+        studentAssignment: { ...currentResult.studentAssignment },
+        score: currentResult.score
+      } : null
+    };
+  }
+
+  function downloadTextFile(filename, text, mimeType) {
+    const blob = new Blob([text], { type: mimeType || "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetResultArea() {
+    currentResult = null;
+    selectedStudents.clear();
+    expandedClasses.clear();
+    if (els.classOverview) els.classOverview.innerHTML = '<div class="empty">Noch kein Ergebnis vorhanden.</div>';
+    if (els.analysisKpis) els.analysisKpis.innerHTML = "";
+    if (els.unmetWishTable) els.unmetWishTable.innerHTML = "";
+    if (els.noWishTable) els.noWishTable.innerHTML = "";
+    if (els.conflictSummary) els.conflictSummary.innerHTML = "";
+    if (els.classComparison) els.classComparison.innerHTML = "";
+    if (els.sizeBars) els.sizeBars.innerHTML = "";
+    if (els.performanceBars) els.performanceBars.innerHTML = "";
+    if (els.genderBars) els.genderBars.innerHTML = "";
+    if (els.oldClassMatrix) els.oldClassMatrix.innerHTML = "";
+    setSelectionInfo();
+    if (els.exportBtn) els.exportBtn.disabled = true;
+    if (els.exportClassesExcelBtn) els.exportClassesExcelBtn.disabled = true;
+    if (els.exportClassesPdfBtn) els.exportClassesPdfBtn.disabled = true;
+  }
+
+  function rebuildResultFromSavedState(savedState) {
+    if (!savedState || !savedState.currentResult || !savedState.currentResult.studentAssignment) {
+      return null;
+    }
+
+    const structures = buildStructures(workbookData);
+    const studentAssignment = { ...savedState.currentResult.studentAssignment };
+
+    for (const student of workbookData.students) {
+      if (!Number.isInteger(studentAssignment[student.id])) {
+        throw new Error(`Im gespeicherten Stand fehlt die Zuordnung für ${student.name}.`);
+      }
+    }
+
+    const recomputed = computeStats(studentAssignment, workbookData, structures);
+    return {
+      studentAssignment,
+      structures,
+      classes: recomputed.classes,
+      stats: recomputed.stats,
+      score: scoreAssignment(studentAssignment, workbookData, structures)
+    };
+  }
+
+  function importSessionStateFromObject(savedState) {
+    if (!savedState || savedState.app !== "Klassenmischer") {
+      throw new Error("Die Datei ist kein gültiger Klassenmischer-Stand.");
+    }
+
+    workbookData = restoreWorkbookData(savedState.workbookData);
+    advancedPerformanceState = savedState.advancedPerformanceState || { docs: [], totalRows: 0, matchedRows: 0, unmatchedRows: [], classSummaries: [] };
+    populateControls(workbookData.config);
+    syncConfigFromControls();
+
+    currentClassSortMode = savedState.ui?.classSortMode || "oldClass_lastName";
+    if (els.classSortSelect) els.classSortSelect.value = currentClassSortMode;
+
+    selectedStudents.clear();
+    expandedClasses.clear();
+    (savedState.ui?.expandedClasses || []).forEach(idx => {
+      if (Number.isInteger(idx)) expandedClasses.add(idx);
+    });
+
+    applyAdvancedProfilesToWorkbookData();
+    currentResult = rebuildResultFromSavedState(savedState);
+
+    if (els.runBtn) els.runBtn.disabled = false;
+    if (els.saveStateBtn) els.saveStateBtn.disabled = false;
+    if (els.exportBtn) els.exportBtn.disabled = !currentResult;
+    if (els.exportClassesExcelBtn) els.exportClassesExcelBtn.disabled = !currentResult;
+    if (els.exportClassesPdfBtn) els.exportClassesPdfBtn.disabled = !currentResult;
+
+    if (currentResult) {
+      renderAllResultViews();
+      setStatus(`Gespeicherter Stand geladen. Schüler: ${workbookData.students.length}, Score: ${currentResult.score}`, "ok");
+      log(`Gespeicherter Stand geladen (${savedState.savedAt || "ohne Zeitstempel"}).`);
+      log(`Schüler: ${workbookData.students.length}`);
+      log(`Erfasste Wunschgruppen: ${workbookData.inputGroups.length}`);
+      log(`Optimierungsgruppen nach Zusammenführung: ${workbookData.groups.length}`);
+      log(`NichtZusammen-Paare: ${workbookData.forbiddenPairs.length}`);
+      log(`SollZusammen-Paare: ${(workbookData.togetherPairs || []).length}`);
+      log(`Wiederhergestellter Score: ${currentResult.score}`);
+    } else {
+      resetResultArea();
+      if (els.runBtn) els.runBtn.disabled = false;
+      if (els.saveStateBtn) els.saveStateBtn.disabled = false;
+      setStatus("Gespeicherter Datensatz geladen. Es liegt noch keine berechnete Verteilung vor.", "ok");
+      log(`Gespeicherter Datensatz geladen (${savedState.savedAt || "ohne Zeitstempel"}).`);
+    }
+  }
+
+function parseData(sheets) {
+    const schuelerRows = requireSheet(sheets, "Schueler");
+    const wunschRows = requireSheet(sheets, "Wunschgruppen");
+    const nichtRows = requireSheet(sheets, "NichtZusammen");
+    const sollRows = sheets["SollZusammen"] || [];
+    const paramRows = requireSheet(sheets, "Parameter");
+
+    const params = {};
+    for (const row of paramRows) {
+      const key = normalizeText(row.Key || row.key || row.Parameter || row.Name);
+      const value = normalizeText(row.Value || row.Wert);
+      if (key) params[key] = value;
+    }
+
+    const students = [];
+    const studentMap = new Map();
+
+    for (const row of schuelerRows) {
+      const vorname = normalizeText(row.Vorname);
+      const nachname = normalizeText(row.Nachname);
+      const klasse = normalizeText(row.Klasse || row.AlteKlasse || row.KlasseAlt);
+      const level = normalizeLevel(row.Leistungsbereich || row.Level || row.Leistung);
+      const gender = normalizeGender(row.Geschlecht || row.Gender);
+
+      if (!vorname && !nachname && !klasse && !level && !gender) continue;
+      if (!vorname || !nachname || !klasse) {
+        throw new Error(`Unvollständiger Schülerdatensatz: ${JSON.stringify(row)}`);
+      }
+
+      const id = makeStudentId(klasse, vorname, nachname);
+      const s = {
+        id,
+        firstName: vorname,
+        lastName: nachname,
+        name: `${vorname} ${nachname}`,
+        oldClass: klasse,
+        teacherLevel: level,
+        level,
+        performanceScore: levelToNumeric(level),
+        performanceSource: "teacher",
+        avgGrade: null,
+        avScore: null,
+        svScore: null,
+        gender
+      };
+
+      if (!["-", "0", "+"].includes(s.level)) {
+        throw new Error(`Ungültiger Leistungsbereich bei Schüler ${s.name}: ${s.level}`);
+      }
+      if (!["m", "w"].includes(s.gender)) {
+        throw new Error(`Ungültiges Geschlecht bei Schüler ${s.name}: ${s.gender}`);
+      }
+      if (studentMap.has(s.id)) {
+        throw new Error(`Doppelte Schülerkennung: ${s.name} in Klasse ${klasse}`);
+      }
+
+      studentMap.set(s.id, s);
+      students.push(s);
+    }
+
+    const rawGroups = new Map();
+    for (const row of wunschRows) {
+      const gruppennummer = normalizeText(row.Gruppennummer);
+      const klasse = normalizeText(row.Klasse);
+      const vorname = normalizeText(row.Vorname);
+      const nachname = normalizeText(row.Nachname);
+
+      if (!gruppennummer && !klasse && !vorname && !nachname) continue;
+      if (!gruppennummer || !klasse || !vorname || !nachname) {
+        throw new Error(`Unvollständiger Wunschgruppen-Datensatz: ${JSON.stringify(row)}`);
+      }
+
+      const gid = makeGroupId(gruppennummer);
+      const sid = makeStudentId(klasse, vorname, nachname);
+      if (!studentMap.has(sid)) {
+        throw new Error(`Wunschgruppe ${gruppennummer} enthält unbekannten Schüler ${vorname} ${nachname}`);
+      }
+      if (!rawGroups.has(gid)) rawGroups.set(gid, new Set());
+      rawGroups.get(gid).add(sid);
+    }
+
+    const inputGroups = Array.from(rawGroups.entries()).map(([id, members]) => ({
+      id,
+      members: [...members]
+    }));
+
+    const forbiddenPairs = [];
+    const forbiddenSeen = new Set();
+    for (const row of nichtRows) {
+      const klasse1 = normalizeText(row.Klasse1);
+      const vorname1 = normalizeText(row.Vorname1);
+      const nachname1 = normalizeText(row.Nachname1);
+      const klasse2 = normalizeText(row.Klasse2);
+      const vorname2 = normalizeText(row.Vorname2);
+      const nachname2 = normalizeText(row.Nachname2);
+
+      if (!klasse1 && !vorname1 && !nachname1 && !klasse2 && !vorname2 && !nachname2) continue;
+      if (!klasse1 || !vorname1 || !nachname1 || !klasse2 || !vorname2 || !nachname2) {
+        throw new Error(`Unvollständiger NichtZusammen-Datensatz: ${JSON.stringify(row)}`);
+      }
+
+      const a = makeStudentId(klasse1, vorname1, nachname1);
+      const b = makeStudentId(klasse2, vorname2, nachname2);
+      if (!studentMap.has(a) || !studentMap.has(b)) {
+        throw new Error(`NichtZusammen enthält unbekanntes Paar: ${vorname1} ${nachname1} / ${vorname2} ${nachname2}`);
+      }
+      if (a !== b) {
+        const key = [a, b].sort().join("|");
+        if (!forbiddenSeen.has(key)) {
+          forbiddenSeen.add(key);
+          forbiddenPairs.push([a, b]);
+        }
+      }
+    }
+
+
+    const togetherPairs = [];
+    const togetherSeen = new Set();
+    for (const row of sollRows) {
+      const klasse1 = normalizeText(row.Klasse1);
+      const vorname1 = normalizeText(row.Vorname1);
+      const nachname1 = normalizeText(row.Nachname1);
+      const klasse2 = normalizeText(row.Klasse2);
+      const vorname2 = normalizeText(row.Vorname2);
+      const nachname2 = normalizeText(row.Nachname2);
+
+      if (!klasse1 && !vorname1 && !nachname1 && !klasse2 && !vorname2 && !nachname2) continue;
+      if (!klasse1 || !vorname1 || !nachname1 || !klasse2 || !vorname2 || !nachname2) {
+        throw new Error(`Unvollständiger SollZusammen-Datensatz: ${JSON.stringify(row)}`);
+      }
+
+      const a = makeStudentId(klasse1, vorname1, nachname1);
+      const b = makeStudentId(klasse2, vorname2, nachname2);
+      if (!studentMap.has(a) || !studentMap.has(b)) {
+        throw new Error(`SollZusammen enthält unbekanntes Paar: ${vorname1} ${nachname1} / ${vorname2} ${nachname2}`);
+      }
+      if (a !== b) {
+        const key = [a, b].sort().join("|");
+        if (!togetherSeen.has(key)) {
+          togetherSeen.add(key);
+          togetherPairs.push([a, b]);
+        }
+      }
+    }
+
+    const legacyHardGroups = normalizeText(params.WunschgruppenSindHart || "nein").toLowerCase() === "ja";
+    const config = {
+      classCount: toInt(params.AnzahlNeueKlassen, 0),
+      minClassSize: toInt(params.MinKlassenGroesse, 0),
+      maxClassSize: toInt(params.MaxKlassenGroesse, 999999),
+      minWishHard: Math.max(0, Math.min(4, toInt(
+        params.MindestErfuellteWuenscheHart
+          ?? params["MindestErfüllteWünscheHart"]
+          ?? params.MindestWunscherfuellungHart
+          ?? params.HarteMindestWunschanzahl
+          ?? (legacyHardGroups ? 1 : 0),
+        0
+      ))),
+      performanceMode: normalizeText(params.Leistungsmodus || "ausgeglichen").toLowerCase(),
+      avMode: normalizeText(params.ArbeitsverhaltenModus ?? params.AVModus ?? "ausgeglichen").toLowerCase(),
+      svMode: normalizeText(params.SozialverhaltenModus ?? params.SVModus ?? "ausgeglichen").toLowerCase(),
+      genderMode: normalizeText(params.Geschlechtermodus || "ausgeglichen").toLowerCase(),
+      oldClassTolerance: toInt(params.ToleranzAlteKlassen, 1),
+      weightGroups: toInt(params.GewichtWunschgruppen, 15),
+      weightPerformance: toInt(params.GewichtLeistung, 8),
+      weightAv: toInt(params.GewichtArbeitsverhalten ?? params.GewichtAV ?? 0, 0),
+      weightSv: toInt(params.GewichtSozialverhalten ?? params.GewichtSV ?? 0, 0),
+      weightGender: toInt(params.GewichtGeschlecht, 8),
+      weightOldClass: toInt(params.GewichtAlteKlassen, 6),
+      weightForbidden: toInt(params.GewichtNichtZusammen ?? params.GewichtVerbotenePaare ?? params.GewichtNichtZusammenPaare, 100),
+      weightTogether: toInt(params.GewichtSollZusammen ?? params.GewichtZusammen ?? params.GewichtSollZusammenPaare, 50),
+      searchIterations: toInt(params.SuchIterationen, 15000)
+    };
+
+    if (!["ausgeglichen", "heterogen", "homogen"].includes(config.performanceMode)) {
+      throw new Error(`Ungültiger Leistungsmodus: ${config.performanceMode}`);
+    }
+    if (!["ausgeglichen", "heterogen", "homogen"].includes(config.avMode)) {
+      throw new Error(`Ungültiger AV-Modus: ${config.avMode}`);
+    }
+    if (!["ausgeglichen", "heterogen", "homogen"].includes(config.svMode)) {
+      throw new Error(`Ungültiger SV-Modus: ${config.svMode}`);
+    }
+    if (!["ausgeglichen", "heterogen", "homogen"].includes(config.genderMode)) {
+      throw new Error(`Ungültiger Geschlechtermodus: ${config.genderMode}`);
+    }
+    if (config.classCount <= 0) throw new Error("AnzahlNeueKlassen muss > 0 sein");
+
+    return { students, studentMap, rawGroups, inputGroups, forbiddenPairs, togetherPairs, config };
+  }
+
+  function mergeOverlappingGroups(rawGroups) {
+    const groups = Array.from(rawGroups.entries()).map(([gid, set]) => ({
+      id: gid,
+      members: new Set(set)
+    }));
+
+    let changed = true;
+    while (changed) {
+      changed = false;
+      outer:
+      for (let i = 0; i < groups.length; i++) {
+        for (let j = i + 1; j < groups.length; j++) {
+          const intersects = [...groups[i].members].some(x => groups[j].members.has(x));
+          if (intersects) {
+            for (const x of groups[j].members) groups[i].members.add(x);
+            groups[i].id = `${groups[i].id}__${groups[j].id}`;
+            groups.splice(j, 1);
+            changed = true;
+            break outer;
+          }
+        }
+      }
+    }
+
+    return groups.map((g, idx) => ({
+      id: `MG${idx + 1}`,
+      sourceId: g.id,
+      members: [...g.members].sort()
+    }));
+  }
+
+  function validateData(data) {
+    const groups = mergeOverlappingGroups(data.rawGroups);
+    const issues = [];
+    const studentIds = new Set(data.students.map(s => s.id));
+
+    for (const g of groups) {
+      if (g.members.length > 4) issues.push(`Hinweis: zusammengeführte Wunschgruppe ${g.id} hat ${g.members.length} Mitglieder.`);
+      if (g.members.length > data.config.maxClassSize) {
+        throw new Error(`Wunschgruppe ${g.id} ist größer als MaxKlassenGroesse.`);
+      }
+      for (const sid of g.members) {
+        if (!studentIds.has(sid)) throw new Error(`Wunschgruppe ${g.id} enthält unbekannten Schüler ${sid}`);
+      }
+    }
+
+    const groupByStudent = new Map();
+    for (const g of groups) for (const sid of g.members) groupByStudent.set(sid, g.id);
+
+    for (const [a, b] of data.forbiddenPairs) {
+      if (groupByStudent.has(a) && groupByStudent.has(b) && groupByStudent.get(a) === groupByStudent.get(b)) {
+        issues.push(`Warnung: Verbotenes Paar (${a}, ${b}) liegt in derselben Wunschgruppe und kann getrennt werden.`);
+      }
+    }
+
+    const forbiddenSet = new Set(data.forbiddenPairs.map(pair => [...pair].sort().join("|")));
+    for (const [a, b] of data.togetherPairs || []) {
+      const key = [a, b].sort().join("|");
+      if (forbiddenSet.has(key)) {
+        issues.push(`Warnung: Paar (${a}, ${b}) steht gleichzeitig in NichtZusammen und SollZusammen.`);
+      }
+    }
+
+    const total = data.students.length;
+    const minPossible = data.config.classCount * data.config.minClassSize;
+    const maxPossible = data.config.classCount * data.config.maxClassSize;
+    if (total < minPossible || total > maxPossible) {
+      throw new Error(`Schülerzahl ${total} passt nicht zu Klassenanzahl/Min/Max (${minPossible} bis ${maxPossible}).`);
+    }
+
+    return { ...data, groups, issues };
+  }
+
+  function buildStructures(data) {
+    const studentById = new Map(data.students.map(s => [s.id, s]));
+    const forbiddenMap = new Map();
+    for (const [a, b] of data.forbiddenPairs) {
+      if (!forbiddenMap.has(a)) forbiddenMap.set(a, new Set());
+      if (!forbiddenMap.has(b)) forbiddenMap.set(b, new Set());
+      forbiddenMap.get(a).add(b);
+      forbiddenMap.get(b).add(a);
+    }
+
+    const togetherMap = new Map();
+    for (const [a, b] of data.togetherPairs || []) {
+      if (!togetherMap.has(a)) togetherMap.set(a, new Set());
+      if (!togetherMap.has(b)) togetherMap.set(b, new Set());
+      togetherMap.get(a).add(b);
+      togetherMap.get(b).add(a);
+    }
+
+    const groupByStudent = new Map();
+    for (const g of data.groups) {
+      for (const sid of g.members) groupByStudent.set(sid, g.id);
+    }
+
+    const wishPartnersByStudent = new Map();
+    for (const group of (data.inputGroups || [])) {
+      for (const sid of group.members) {
+        if (!wishPartnersByStudent.has(sid)) wishPartnersByStudent.set(sid, new Set());
+        for (const other of group.members) {
+          if (other !== sid) wishPartnersByStudent.get(sid).add(other);
+        }
+      }
+    }
+
+    const oldClasses = [...new Set(data.students.map(s => s.oldClass))].sort();
+    const totalByOldClass = Object.fromEntries(oldClasses.map(c => [c, 0]));
+    const totalByLevel = { "+": 0, "0": 0, "-": 0 };
+    const totalByGender = { m: 0, w: 0 };
+
+    const performanceValues = [];
+    const avValues = [];
+    const svValues = [];
+
+    for (const s of data.students) {
+      totalByOldClass[s.oldClass]++;
+      totalByLevel[s.level]++;
+      totalByGender[s.gender]++;
+      if (Number.isFinite(s.performanceScore)) performanceValues.push(s.performanceScore);
+      if (Number.isFinite(s.avScore)) avValues.push(s.avScore);
+      if (Number.isFinite(s.svScore)) svValues.push(s.svScore);
+    }
+
+    const totalStudents = data.students.length;
+    const idealClassSize = totalStudents / data.config.classCount;
+    const baseTarget = Math.floor(idealClassSize);
+    const remainder = totalStudents % data.config.classCount;
+    const targetClassSizes = Array.from({ length: data.config.classCount }, (_, idx) => baseTarget + (idx < remainder ? 1 : 0));
+
+    const targetOldClassPerClass = {};
+    oldClasses.forEach(c => targetOldClassPerClass[c] = totalByOldClass[c] / data.config.classCount);
+
+    const targetLevelPerClass = {
+      "+": totalByLevel["+"] / data.config.classCount,
+      "0": totalByLevel["0"] / data.config.classCount,
+      "-": totalByLevel["-"] / data.config.classCount
+    };
+
+    const targetGenderPerClass = {
+      m: totalByGender.m / data.config.classCount,
+      w: totalByGender.w / data.config.classCount
+    };
+
+    const classLabels = buildClassLabels(oldClasses, data.config.classCount);
+
+    return {
+      studentById,
+      forbiddenMap,
+      togetherMap,
+      groupByStudent,
+      wishPartnersByStudent,
+      oldClasses,
+      idealClassSize,
+      targetClassSizes,
+      targetOldClassPerClass,
+      targetLevelPerClass,
+      targetGenderPerClass,
+      performanceMean: meanOf(performanceValues),
+      performanceSpread: averageAbsDiff(performanceValues),
+      avMean: meanOf(avValues),
+      avSpread: averageAbsDiff(avValues),
+      svMean: meanOf(svValues),
+      svSpread: averageAbsDiff(svValues),
+      hasAvData: avValues.length > 0,
+      hasSvData: svValues.length > 0,
+      classLabels
+    };
+  }
+
+  function buildUnits(data) {
+    return data.students
+      .map(s => ({ id: s.id, members: [s.id], isGroup: false }))
+      .sort((a, b) => a.id.localeCompare(b.id, "de"));
+  }
+
+  function createInitialUnitAssignment(data, structures, units) {
+    const classes = Array.from({ length: data.config.classCount }, (_, idx) => ({
+      index: idx,
+      members: [],
+      size: 0,
+      targetSize: structures.targetClassSizes[idx]
+    }));
+    const unitClass = new Array(units.length).fill(0);
+
+    function conflictsIfPlaced(unit, cls) {
+      let count = 0;
+      for (const sid of unit.members) {
+        const forbidden = structures.forbiddenMap.get(sid);
+        if (!forbidden) continue;
+        for (const m of cls.members) if (forbidden.has(m)) count++;
+      }
+      return count;
+    }
+
+    units.forEach((unit, idx) => {
+      const candidates = shuffle(classes).map(cls => {
+        const projected = cls.size + unit.members.length;
+        const hardMaxPenalty = projected > data.config.maxClassSize
+          ? 200000 + (projected - data.config.maxClassSize) * 50000
+          : 0;
+        const hardMinPenalty = projected < data.config.minClassSize && cls.members.length === 0
+          ? (data.config.minClassSize - projected) * 2000
+          : 0;
+        const targetDeviation = Math.abs(projected - cls.targetSize);
+        const targetOverflow = Math.max(0, projected - cls.targetSize);
+        const conflictCount = conflictsIfPlaced(unit, cls);
+        const conflictPenalty = conflictCount ? conflictCount * forbiddenPenalty(data.config.weightForbidden, 5000000) : 0;
+        const togetherMissPenalty = countTogetherMissesForMembersInClass(unit.members, cls.members, structures) * togetherPenalty(data.config.weightTogether, 12000);
+        const homPlacement = countHomogeneityPenaltyForUnitPlacement(unit, cls.members, data, structures);
+        const homogeneityPenalty =
+          homPlacement.perfPenalty * Math.max(0, Number(data.config.weightPerformance) || 0) * 35 +
+          homPlacement.genderPenalty * Math.max(0, Number(data.config.weightGender) || 0) * 35;
+        const balancePenalty = targetDeviation * 8000 + targetOverflow * 16000 + cls.size;
+        return { cls, score: hardMaxPenalty + hardMinPenalty + conflictPenalty + togetherMissPenalty + homogeneityPenalty + balancePenalty };
+      }).sort((a, b) => a.score - b.score);
+
+      const chosen = candidates[0].cls;
+      chosen.members.push(...unit.members);
+      chosen.size += unit.members.length;
+      unitClass[idx] = chosen.index;
+    });
+
+    return unitClass;
+  }
+
+  function studentAssignmentFromUnitAssignment(units, unitClass) {
+    const studentAssignment = {};
+    units.forEach((unit, idx) => {
+      const classIndex = unitClass[idx];
+      unit.members.forEach(sid => { studentAssignment[sid] = classIndex; });
+    });
+    return studentAssignment;
+  }
+
+  function buildClassesFromStudentAssignment(studentAssignment, data, structures) {
+    const classes = Array.from({ length: data.config.classCount }, (_, idx) => ({
+      index: idx,
+      members: []
+    }));
+    for (const sid of Object.keys(studentAssignment)) {
+      const cls = studentAssignment[sid];
+      if (cls >= 0 && cls < classes.length) classes[cls].members.push(sid);
+    }
+    for (const cls of classes) {
+      cls.members = sortStudentIds(cls.members, structures, "oldClass_lastName");
+      cls.size = cls.members.length;
+    }
+    return classes;
+  }
+
+  function computeStats(studentAssignment, data, structures) {
+    const classes = buildClassesFromStudentAssignment(studentAssignment, data, structures);
+    const stats = classes.map(cls => {
+      const byOldClass = Object.fromEntries(structures.oldClasses.map(c => [c, 0]));
+      const byLevel = { "+": 0, "0": 0, "-": 0 };
+      const byGender = { m: 0, w: 0 };
+      const performanceValues = [];
+      const avValues = [];
+      const svValues = [];
+
+      for (const sid of cls.members) {
+        const s = structures.studentById.get(sid);
+        byOldClass[s.oldClass]++;
+        byLevel[s.level]++;
+        byGender[s.gender]++;
+        if (Number.isFinite(s.performanceScore)) performanceValues.push(s.performanceScore);
+        if (Number.isFinite(s.avScore)) avValues.push(s.avScore);
+        if (Number.isFinite(s.svScore)) svValues.push(s.svScore);
+      }
+      return {
+        size: cls.size,
+        members: cls.members,
+        byOldClass,
+        byLevel,
+        byGender,
+        performanceValues,
+        performanceMean: meanOf(performanceValues),
+        performanceSpread: averageAbsDiff(performanceValues),
+        avValues,
+        avMean: meanOf(avValues),
+        avSpread: averageAbsDiff(avValues),
+        svValues,
+        svMean: meanOf(svValues),
+        svSpread: averageAbsDiff(svValues)
+      };
+    });
+    return { classes, stats };
+  }
+
+  function choose2(n) {
+    return n > 1 ? (n * (n - 1)) / 2 : 0;
+  }
+
+  function sliderPenalty(weight, penaltyAt100) {
+    const x = Math.max(0, Math.min(100, Number(weight) || 0));
+    if (x === 0) return 0;
+    const t = x / 100;
+    return penaltyAt100 * Math.pow(t, 2.2);
+  }
+
+  function forbiddenPenalty(weight, penaltyAt100) {
+    const x = Math.max(0, Math.min(100, Number(weight) || 0));
+    if (x === 0) return 0;
+    const t = x / 100;
+    // Deutlich weichere Kurve:
+    // kleine Werte sollen nur leicht wirken,
+    // erst hohe Werte nähern sich einer quasi-harten Regel.
+    return penaltyAt100 * Math.pow(t, 4.0);
+  }
+
+  function normalizedPairPenalty(undesiredPairs, totalPairs, weight, penaltyAt100) {
+    if (totalPairs <= 0) return 0;
+    return sliderPenalty(weight, penaltyAt100) * (undesiredPairs / totalPairs);
+  }
+
+  function countFulfilledWishPartnersForStudent(studentId, studentAssignment, structures) {
+    const partners = structures.wishPartnersByStudent.get(studentId);
+    if (!partners || !partners.size) return 0;
+    const ownClass = studentAssignment[studentId];
+    let fulfilled = 0;
+    for (const other of partners) {
+      if (studentAssignment[other] === ownClass) fulfilled++;
+    }
+    return fulfilled;
+  }
+
+  function computeHardWishSummary(studentAssignment, data, structures) {
+    const target = Math.max(0, Math.min(4, Number(data.config.minWishHard) || 0));
+    const violations = [];
+    let totalShortfall = 0;
+
+    if (target <= 0) {
+      return { target, totalShortfall: 0, violatingStudents: 0, violations: [] };
+    }
+
+    for (const [sid, partnersSet] of structures.wishPartnersByStudent.entries()) {
+      const desiredCount = partnersSet.size;
+      if (!desiredCount) continue;
+
+      const required = Math.min(target, desiredCount);
+      const fulfilled = countFulfilledWishPartnersForStudent(sid, studentAssignment, structures);
+      const shortfall = Math.max(0, required - fulfilled);
+
+      if (shortfall > 0) {
+        totalShortfall += shortfall;
+        violations.push({ studentId: sid, required, fulfilled, shortfall });
+      }
+    }
+
+    violations.sort((a, b) => b.shortfall - a.shortfall || a.studentId.localeCompare(b.studentId, "de"));
+    return { target, totalShortfall, violatingStudents: violations.length, violations };
+  }
+
+  function effectiveWishGroupPenaltyBase(data) {
+    const hardTarget = Math.max(0, Math.min(4, Number(data.config.minWishHard) || 0));
+    return hardTarget > 0 ? 220000 : 1000000;
+  }
+
+  function computeSoftWishGroupPenalty(studentAssignment, data, structures) {
+    const basePenalty = sliderPenalty(data.config.weightGroups, effectiveWishGroupPenaltyBase(data));
+    if (basePenalty <= 0) return 0;
+
+    const hardTarget = Math.max(0, Math.min(4, Number(data.config.minWishHard) || 0));
+    let total = 0;
+
+    for (const [sid, partnersSet] of structures.wishPartnersByStudent.entries()) {
+      const desiredCount = partnersSet.size;
+      if (!desiredCount) continue;
+
+      const fulfilled = countFulfilledWishPartnersForStudent(sid, studentAssignment, structures);
+
+      if (hardTarget > 0) {
+        const allowance = Math.min(hardTarget, desiredCount);
+        const extraMissing = Math.max(0, desiredCount - Math.max(fulfilled, allowance));
+        total += extraMissing;
+      } else {
+        const missing = Math.max(0, desiredCount - fulfilled);
+        total += missing;
+      }
+    }
+
+    return total * basePenalty;
+  }
+
+  function evaluateUnitObjective(unitClass, units, data, structures) {
+    const studentAssignment = studentAssignmentFromUnitAssignment(units, unitClass);
+    const hardWish = computeHardWishSummary(studentAssignment, data, structures);
+    const score = scoreAssignment(studentAssignment, data, structures);
+    return { hardWish, score };
+  }
+
+  function isBetterObjective(candidate, current) {
+    if (!current) return true;
+    if (candidate.hardWish.totalShortfall !== current.hardWish.totalShortfall) {
+      return candidate.hardWish.totalShortfall < current.hardWish.totalShortfall;
+    }
+    if (candidate.hardWish.violatingStudents !== current.hardWish.violatingStudents) {
+      return candidate.hardWish.violatingStudents < current.hardWish.violatingStudents;
+    }
+    return candidate.score + 0.5 < current.score;
+  }
+
+  function hardWishPriorityForUnit(unitIdx, cls, unitClass, units, classMembers, data, structures) {
+    const hardWishTarget = Math.max(0, Math.min(4, Number(data.config.minWishHard) || 0));
+    if (hardWishTarget <= 0) return 0;
+
+    const sid = units[unitIdx].members[0];
+    const partners = structures.wishPartnersByStudent.get(sid);
+    if (!partners || !partners.size) return 0;
+
+    const required = Math.min(hardWishTarget, partners.size);
+    let fulfilled = 0;
+    for (const other of partners) {
+      if (classMembers[cls].includes(other)) fulfilled++;
+    }
+    const shortfall = Math.max(0, required - fulfilled);
+    return shortfall * 250000;
+  }
+
+  function hardWishPlacementPenaltyForUnit(unitIdx, targetCls, unitClass, units, classMembers, data, structures) {
+    const hardWishTarget = Math.max(0, Math.min(4, Number(data.config.minWishHard) || 0));
+    if (hardWishTarget <= 0) return 0;
+
+    const sid = units[unitIdx].members[0];
+    const partners = structures.wishPartnersByStudent.get(sid);
+    if (!partners || !partners.size) return 0;
+
+    const required = Math.min(hardWishTarget, partners.size);
+    let fulfilled = 0;
+    for (const other of partners) {
+      if (classMembers[targetCls].includes(other)) fulfilled++;
+    }
+    const shortfall = Math.max(0, required - fulfilled);
+    return shortfall * 200000;
+  }
+
+  function countHomogeneityPenaltyForUnitPlacement(unit, memberIds, data, structures) {
+    let perfPenalty = 0;
+    let genderPenalty = 0;
+
+    for (const sid of unit.members) {
+      const s = structures.studentById.get(sid);
+      if (!s) continue;
+
+      for (const mid of memberIds) {
+        if (mid === sid) continue;
+        const m = structures.studentById.get(mid);
+        if (!m) continue;
+
+        if (data.config.performanceMode === "homogen" && s.level !== m.level) perfPenalty++;
+        if (data.config.genderMode === "homogen" && s.gender !== m.gender) genderPenalty++;
+      }
+    }
+
+    return { perfPenalty, genderPenalty, total: perfPenalty + genderPenalty };
+  }
+
+  function countTogetherMissesForMembersInClass(members, classMembers, structures) {
+    let count = 0;
+    const classSet = new Set(classMembers);
+    for (const sid of members) {
+      const together = structures.togetherMap.get(sid);
+      if (!together) continue;
+      for (const other of together) {
+        if (!classSet.has(other)) count++;
+      }
+    }
+    return count;
+  }
+
+  function countTogetherMissesForUnitInClass(unitIdx, targetClass, unitClass, units, classMembers, structures) {
+    const unit = units[unitIdx];
+    if (!unit) return 0;
+    const targetSet = new Set([...(classMembers[targetClass] || []), ...unit.members]);
+    let count = 0;
+    for (const sid of unit.members) {
+      const together = structures.togetherMap.get(sid);
+      if (!together) continue;
+      for (const other of together) {
+        let otherClass = null;
+        for (let i = 0; i < units.length; i++) {
+          if (i === unitIdx) continue;
+          if (units[i].members.includes(other)) { otherClass = unitClass[i]; break; }
+        }
+        if (otherClass !== null && otherClass !== targetClass) count++;
+        else if (targetSet.has(other)) count += 0;
+      }
+    }
+    return count;
+  }
+
+  function togetherPenalty(weight, penaltyAt100) {
+    const x = Math.max(0, Math.min(100, Number(weight) || 0));
+    if (x === 0) return 0;
+    const t = x / 100;
+    return penaltyAt100 * Math.pow(t, 2.6);
+  }
+
+  function homogeneityPriorityForUnit(unitIdx, cls, unitClass, units, classMembers, data, structures) {
+    const unit = units[unitIdx];
+    if (!unit) return 0;
+    const placement = countHomogeneityPenaltyForUnitPlacement(unit, classMembers[cls] || [], data, structures);
+    return placement.perfPenalty * Math.max(0, Number(data.config.weightPerformance) || 0) +
+           placement.genderPenalty * Math.max(0, Number(data.config.weightGender) || 0);
+  }
+
+  function scoreAssignment(studentAssignment, data, structures) {
+    const { classes, stats } = computeStats(studentAssignment, data, structures);
+    let score = 0;
+
+    // Klassengrößen: harte Grenzen + starke Bestrafung für Abweichung vom Ziel
+    for (let idx = 0; idx < stats.length; idx++) {
+      const st = stats[idx];
+      if (st.size < data.config.minClassSize) score += 100000 * (data.config.minClassSize - st.size);
+      if (st.size > data.config.maxClassSize) score += 100000 * (st.size - data.config.maxClassSize);
+
+      const targetSize = structures.targetClassSizes[idx] ?? structures.idealClassSize;
+      const sizeDeviation = Math.abs(st.size - targetSize);
+      score += sizeDeviation * sizeDeviation * 20000;
+    }
+
+    // NichtZusammen: per Regler gewichtbar
+    const forbiddenPenaltyValue = forbiddenPenalty(data.config.weightForbidden, 5000000);
+    if (forbiddenPenaltyValue > 0) {
+      for (const cls of classes) {
+        for (let i = 0; i < cls.members.length; i++) {
+          const a = cls.members[i];
+          const forbidden = structures.forbiddenMap.get(a);
+          if (!forbidden) continue;
+          for (let j = i + 1; j < cls.members.length; j++) {
+            if (forbidden.has(cls.members[j])) score += forbiddenPenaltyValue;
+          }
+        }
+      }
+    }
+
+    // SollZusammen: per Regler gewichtbar
+    const togetherPenaltyValue = togetherPenalty(data.config.weightTogether, 2000000);
+    if (togetherPenaltyValue > 0) {
+      for (const [a, b] of (data.togetherPairs || [])) {
+        if (studentAssignment[a] !== studentAssignment[b]) score += togetherPenaltyValue;
+      }
+    }
+
+    // Wunschgruppen (weiche Regel)
+    score += computeSoftWishGroupPenalty(studentAssignment, data, structures);
+
+    // Harte Mindestzahl erfüllter Wünsche je Schüler
+    const hardWishSummary = computeHardWishSummary(studentAssignment, data, structures);
+    if (hardWishSummary.totalShortfall > 0) {
+      score += hardWishSummary.totalShortfall * 2000000;
+      score += hardWishSummary.violatingStudents * 250000;
+    }
+
+    // Alte Klassen gleichmäßig verteilen
+    for (const st of stats) {
+      for (const oldClass of structures.oldClasses) {
+        const actual = st.byOldClass[oldClass];
+        const target = structures.targetOldClassPerClass[oldClass];
+        const diff = Math.abs(actual - target);
+        const excess = Math.max(0, diff - data.config.oldClassTolerance);
+        score += sliderPenalty(data.config.weightOldClass, 1000000) * excess * excess;
+      }
+    }
+
+    // Leistungsmodus
+    for (const st of stats) {
+      const plus = st.byLevel["+"];
+      const zero = st.byLevel["0"];
+      const minus = st.byLevel["-"];
+
+      if (data.config.performanceMode === "ausgeglichen") {
+        const perfDeviation =
+          Math.pow(plus - structures.targetLevelPerClass["+"], 2) +
+          Math.pow(zero - structures.targetLevelPerClass["0"], 2) +
+          Math.pow(minus - structures.targetLevelPerClass["-"], 2);
+        score += sliderPenalty(data.config.weightPerformance, 700000) * perfDeviation;
+      } else {
+        const totalPairs = choose2(st.size);
+        const samePairs = choose2(plus) + choose2(zero) + choose2(minus);
+        const mixedPairs = totalPairs - samePairs;
+
+        if (data.config.performanceMode === "heterogen") {
+          score += normalizedPairPenalty(samePairs, totalPairs, data.config.weightPerformance, 1500000);
+        } else if (data.config.performanceMode === "homogen") {
+          score += normalizedPairPenalty(mixedPairs, totalPairs, data.config.weightPerformance, 4000000);
+        }
+      }
+    }
+
+    // Arbeitsverhalten (AV)
+    if (structures.hasAvData && sliderPenalty(data.config.weightAv, 1000) > 0) {
+      for (const st of stats) {
+        if (!st.avValues.length) continue;
+
+        if (data.config.avMode === "ausgeglichen") {
+          const avDeviation = Math.pow(st.avMean - structures.avMean, 2);
+          score += sliderPenalty(data.config.weightAv, 1500000) * avDeviation;
+        } else if (data.config.avMode === "heterogen") {
+          const shortfall = Math.max(0, structures.avSpread - st.avSpread);
+          score += sliderPenalty(data.config.weightAv, 2200000) * Math.pow(shortfall, 2);
+        } else if (data.config.avMode === "homogen") {
+          score += sliderPenalty(data.config.weightAv, 3500000) * Math.pow(st.avSpread, 2);
+        }
+      }
+    }
+
+    // Sozialverhalten (SV)
+    if (structures.hasSvData && sliderPenalty(data.config.weightSv, 1000) > 0) {
+      for (const st of stats) {
+        if (!st.svValues.length) continue;
+
+        if (data.config.svMode === "ausgeglichen") {
+          const svDeviation = Math.pow(st.svMean - structures.svMean, 2);
+          score += sliderPenalty(data.config.weightSv, 1500000) * svDeviation;
+        } else if (data.config.svMode === "heterogen") {
+          const shortfall = Math.max(0, structures.svSpread - st.svSpread);
+          score += sliderPenalty(data.config.weightSv, 2200000) * Math.pow(shortfall, 2);
+        } else if (data.config.svMode === "homogen") {
+          score += sliderPenalty(data.config.weightSv, 3500000) * Math.pow(st.svSpread, 2);
+        }
+      }
+    }
+
+    // Geschlechtermodus
+    for (const st of stats) {
+      const male = st.byGender.m;
+      const female = st.byGender.w;
+
+      if (data.config.genderMode === "ausgeglichen") {
+        const genderDeviation =
+          Math.pow(male - structures.targetGenderPerClass.m, 2) +
+          Math.pow(female - structures.targetGenderPerClass.w, 2);
+        score += sliderPenalty(data.config.weightGender, 700000) * genderDeviation;
+      } else {
+        const totalPairs = choose2(st.size);
+        const samePairs = choose2(male) + choose2(female);
+        const mixedPairs = totalPairs - samePairs;
+
+        if (data.config.genderMode === "heterogen") {
+          score += normalizedPairPenalty(samePairs, totalPairs, data.config.weightGender, 1500000);
+        } else if (data.config.genderMode === "homogen") {
+          score += normalizedPairPenalty(mixedPairs, totalPairs, data.config.weightGender, 4000000);
+        }
+      }
+    }
+
+    return Math.round(score);
+  }
+
+
+  function computeUnitClassSizes(unitClass, units, classCount) {
+    const sizes = new Array(classCount).fill(0);
+    units.forEach((unit, idx) => {
+      sizes[unitClass[idx]] += unit.members.length;
+    });
+    return sizes;
+  }
+
+
+  function buildClassMembersFromUnitAssignment(units, unitClass, classCount) {
+    const classMembers = Array.from({ length: classCount }, () => []);
+    units.forEach((unit, idx) => {
+      const cls = unitClass[idx];
+      for (const sid of unit.members) classMembers[cls].push(sid);
+    });
+    return classMembers;
+  }
+
+  function countForbiddenConflictsForMembersAgainstList(members, otherMembers, structures) {
+    let count = 0;
+    for (const sid of members) {
+      const forbidden = structures.forbiddenMap.get(sid);
+      if (!forbidden) continue;
+      for (const other of otherMembers) {
+        if (sid !== other && forbidden.has(other)) count++;
+      }
+    }
+    return count;
+  }
+
+  function countInternalForbiddenConflicts(members, structures) {
+    let count = 0;
+    for (let i = 0; i < members.length; i++) {
+      const forbidden = structures.forbiddenMap.get(members[i]);
+      if (!forbidden) continue;
+      for (let j = i + 1; j < members.length; j++) {
+        if (forbidden.has(members[j])) count++;
+      }
+    }
+    return count;
+  }
+
+  function countForbiddenConflictsForUnitInClass(unitIdx, targetClass, unitClass, units, classMembers, structures) {
+    const unit = units[unitIdx];
+    const others = classMembers[targetClass];
+    return countForbiddenConflictsForMembersAgainstList(unit.members, others, structures) +
+      countInternalForbiddenConflicts(unit.members, structures);
+  }
+
+  function countForbiddenConflictsInUnitAssignment(unitClass, units, structures, classMembers = null) {
+    const membersByClass = classMembers || buildClassMembersFromUnitAssignment(units, unitClass, Math.max(...unitClass) + 1);
+    let count = 0;
+    for (const members of membersByClass) {
+      for (let i = 0; i < members.length; i++) {
+        const forbidden = structures.forbiddenMap.get(members[i]);
+        if (!forbidden) continue;
+        for (let j = i + 1; j < members.length; j++) {
+          if (forbidden.has(members[j])) count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  function countForbiddenConflictsInAssignment(studentAssignment, structures) {
+    const membersByClass = [];
+    for (const [sid, cls] of Object.entries(studentAssignment)) {
+      if (!membersByClass[cls]) membersByClass[cls] = [];
+      membersByClass[cls].push(sid);
+    }
+
+    let count = 0;
+    for (const members of membersByClass) {
+      if (!members) continue;
+      for (let i = 0; i < members.length; i++) {
+        const forbidden = structures.forbiddenMap.get(members[i]);
+        if (!forbidden) continue;
+        for (let j = i + 1; j < members.length; j++) {
+          if (forbidden.has(members[j])) count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  function scoreUnitAssignment(unitClass, units, data, structures) {
+    const studentAssignment = studentAssignmentFromUnitAssignment(units, unitClass);
+    return scoreAssignment(studentAssignment, data, structures);
+  }
+
+  function repairUnitForbiddenConflicts(unitClass, units, data, structures, maxRounds = 10) {
+    const forbiddenWeight = Math.max(0, Number(data.config.weightForbidden) || 0);
+    if (forbiddenWeight <= 0) return [...unitClass];
+
+    const t = forbiddenWeight / 100;
+    const effectiveRounds = Math.round(maxRounds * Math.pow(t, 2.7));
+    if (effectiveRounds <= 0) return [...unitClass];
+
+    let current = [...unitClass];
+    let currentScore = scoreUnitAssignment(current, units, data, structures);
+
+    for (let round = 0; round < effectiveRounds; round++) {
+      const classMembers = buildClassMembersFromUnitAssignment(units, current, data.config.classCount);
+      let bestMove = null;
+
+      for (let unitIdx = 0; unitIdx < units.length; unitIdx++) {
+        const from = current[unitIdx];
+        const currentConflicts = countForbiddenConflictsForUnitInClass(unitIdx, from, current, units, classMembers, structures);
+        if (currentConflicts === 0) continue;
+
+        for (let target = 0; target < data.config.classCount; target++) {
+          if (target === from) continue;
+
+          const projectedTargetSize = classMembers[target].length + units[unitIdx].members.length;
+          if (projectedTargetSize > data.config.maxClassSize) continue;
+
+          const targetConflicts = countForbiddenConflictsForUnitInClass(unitIdx, target, current, units, classMembers, structures);
+          if (targetConflicts > 0 && currentConflicts === 0) continue;
+          if (targetConflicts >= currentConflicts) continue;
+
+          const candidate = [...current];
+          candidate[unitIdx] = target;
+          const candidateScore = scoreUnitAssignment(candidate, units, data, structures);
+          const improvement = currentScore - candidateScore;
+
+          if (!bestMove ||
+              targetConflicts < bestMove.targetConflicts ||
+              (targetConflicts === bestMove.targetConflicts && improvement > bestMove.improvement)) {
+            bestMove = { unitIdx, target, candidate, targetConflicts, improvement, candidateScore };
+          }
+        }
+      }
+
+      if (!bestMove) break;
+      current = bestMove.candidate;
+      currentScore = bestMove.candidateScore;
+    }
+
+    return current;
+  }
+
+  function repairUnitHardWishMinimum(unitClass, units, data, structures, maxRounds = 10) {
+    const hardWishTarget = Math.max(0, Math.min(4, Number(data.config.minWishHard) || 0));
+    if (hardWishTarget <= 0) return [...unitClass];
+
+    const unitIndexByStudent = new Map(units.map((u, idx) => [u.members[0], idx]));
+    let current = [...unitClass];
+    let currentObjective = evaluateUnitObjective(current, units, data, structures);
+
+    if (currentObjective.hardWish.totalShortfall === 0) return current;
+
+    for (let round = 0; round < maxRounds; round++) {
+      if (currentObjective.hardWish.totalShortfall === 0) break;
+
+      let bestMove = null;
+      const classMembers = buildClassMembersFromUnitAssignment(units, current, data.config.classCount);
+
+      for (const violation of currentObjective.hardWish.violations) {
+        const sid = violation.studentId;
+        const unitIdx = unitIndexByStudent.get(sid);
+        if (unitIdx === undefined) continue;
+
+        const from = current[unitIdx];
+        const partners = [...(structures.wishPartnersByStudent.get(sid) || [])];
+
+        // 1) Schüler in Klasse eines gewünschten Partners verschieben
+        const partnerClasses = [...new Set(partners
+          .map(other => current[unitIndexByStudent.get(other)])
+          .filter(cls => Number.isInteger(cls) && cls !== from))];
+
+        for (const target of partnerClasses) {
+          const projectedTargetSize = classMembers[target].length + units[unitIdx].members.length;
+          if (projectedTargetSize > data.config.maxClassSize) continue;
+
+          const candidate = [...current];
+          candidate[unitIdx] = target;
+          const candidateObjective = evaluateUnitObjective(candidate, units, data, structures);
+
+          if (isBetterObjective(candidateObjective, currentObjective) &&
+              (!bestMove || isBetterObjective(candidateObjective, bestMove.objective))) {
+            bestMove = { candidate, objective: candidateObjective };
+          }
+        }
+
+        // 2) Gewünschten Partner in eigene Klasse holen
+        for (const partnerId of partners) {
+          const partnerIdx = unitIndexByStudent.get(partnerId);
+          if (partnerIdx === undefined) continue;
+          if (current[partnerIdx] === from) continue;
+
+          const projectedTargetSize = classMembers[from].length + units[partnerIdx].members.length;
+          if (projectedTargetSize > data.config.maxClassSize) continue;
+
+          const candidate = [...current];
+          candidate[partnerIdx] = from;
+          const candidateObjective = evaluateUnitObjective(candidate, units, data, structures);
+
+          if (isBetterObjective(candidateObjective, currentObjective) &&
+              (!bestMove || isBetterObjective(candidateObjective, bestMove.objective))) {
+            bestMove = { candidate, objective: candidateObjective };
+          }
+        }
+
+        if (bestMove && bestMove.objective.hardWish.totalShortfall < currentObjective.hardWish.totalShortfall) {
+          break;
+        }
+      }
+
+      if (!bestMove) break;
+      current = bestMove.candidate;
+      currentObjective = bestMove.objective;
+    }
+
+    return current;
+  }
+
+  function computeUnitPriorities(unitClass, units, data, structures) {
+    const classMembers = buildClassMembersFromUnitAssignment(units, unitClass, data.config.classCount);
+    const classSizes = classMembers.map(m => m.length);
+
+    return units.map((unit, idx) => {
+      const cls = unitClass[idx];
+      const targetSize = structures.targetClassSizes[cls] ?? structures.idealClassSize;
+      const sizePressure = Math.abs(classSizes[cls] - targetSize);
+      const forbiddenPressure = countForbiddenConflictsForUnitInClass(idx, cls, unitClass, units, classMembers, structures) * forbiddenPenalty(data.config.weightForbidden, 200);
+      const togetherPressure = countTogetherMissesForUnitInClass(idx, cls, unitClass, units, classMembers, structures) * togetherPenalty(data.config.weightTogether, 20);
+      const overflowPressure = Math.max(0, classSizes[cls] - data.config.maxClassSize) * 50;
+      const hardWishPressure = hardWishPriorityForUnit(idx, cls, unitClass, units, classMembers, data, structures);
+      const homogeneityPressure = homogeneityPriorityForUnit(idx, cls, unitClass, units, classMembers, data, structures);
+      const oldClassSpread = unit.members.reduce((acc, sid) => {
+        const s = structures.studentById.get(sid);
+        return acc + Math.abs((classSizes[cls] || 0) - targetSize) + (s ? 0 : 0);
+      }, 0);
+      return {
+        idx,
+        priority: hardWishPressure + forbiddenPressure + togetherPressure + overflowPressure + sizePressure * 5 + homogeneityPressure * 0.6 + oldClassSpread * 0.01
+      };
+    }).sort((a, b) => b.priority - a.priority);
+  }
+
+  function targetClassOrderForUnit(unitIdx, unitClass, units, data, structures) {
+    const classMembers = buildClassMembersFromUnitAssignment(units, unitClass, data.config.classCount);
+    const from = unitClass[unitIdx];
+    const unitSize = units[unitIdx].members.length;
+
+    return Array.from({ length: data.config.classCount }, (_, cls) => cls)
+      .filter(cls => cls !== from)
+      .map(cls => {
+        const projected = classMembers[cls].length + unitSize;
+        const targetSize = structures.targetClassSizes[cls] ?? structures.idealClassSize;
+        const sizePenalty =
+          Math.max(0, projected - data.config.maxClassSize) * 1000 +
+          Math.abs(projected - targetSize) * 10;
+        const conflictPenalty = countForbiddenConflictsForUnitInClass(unitIdx, cls, unitClass, units, classMembers, structures) * forbiddenPenalty(data.config.weightForbidden, 5000);
+        const togetherPlacementPenalty = countTogetherMissesForUnitInClass(unitIdx, cls, unitClass, units, classMembers, structures) * togetherPenalty(data.config.weightTogether, 50);
+        const hardWishPlacementPenalty = hardWishPlacementPenaltyForUnit(unitIdx, cls, unitClass, units, classMembers, data, structures);
+        const homPlacement = countHomogeneityPenaltyForUnitPlacement(units[unitIdx], classMembers[cls], data, structures);
+        const homogeneityPenalty =
+          homPlacement.perfPenalty * Math.max(0, Number(data.config.weightPerformance) || 0) * 30 +
+          homPlacement.genderPenalty * Math.max(0, Number(data.config.weightGender) || 0) * 30;
+        return { cls, sortKey: hardWishPlacementPenalty + sizePenalty + conflictPenalty + togetherPlacementPenalty + homogeneityPenalty };
+      })
+      .sort((a, b) => a.sortKey - b.sortKey)
+      .map(x => x.cls);
+  }
+
+  function generateSwapCandidates(unitClass, units, data, structures, limit = 80) {
+    const priorities = computeUnitPriorities(unitClass, units, data, structures).slice(0, Math.min(units.length, 24));
+    const candidates = [];
+    for (let i = 0; i < priorities.length; i++) {
+      for (let j = i + 1; j < priorities.length; j++) {
+        const a = priorities[i].idx;
+        const b = priorities[j].idx;
+        if (unitClass[a] === unitClass[b]) continue;
+        candidates.push([a, b]);
+        if (candidates.length >= limit) return shuffle(candidates);
+      }
+    }
+    return shuffle(candidates);
+  }
+
+  async function polishStrongHomogeneity(unitClass, units, data, structures) {
+    const strongPerformance = data.config.performanceMode === "homogen" && (Number(data.config.weightPerformance) || 0) >= 60;
+    const strongGender = data.config.genderMode === "homogen" && (Number(data.config.weightGender) || 0) >= 60;
+
+    let current = [...unitClass];
+    let currentScore = scoreUnitAssignment(current, units, data, structures);
+
+    if (!strongPerformance && !strongGender) {
+      return { unitClass: current, score: currentScore };
+    }
+
+    const rounds = Math.max(2, Math.min(6, Math.round((data.config.searchIterations || 12000) / 9000) + 2));
+
+    for (let round = 0; round < rounds; round++) {
+      let improved = false;
+      const classMembers = buildClassMembersFromUnitAssignment(units, current, data.config.classCount);
+      const priorities = computeUnitPriorities(current, units, data, structures).slice(0, Math.min(units.length, 40));
+
+      for (const { idx: unitIdx } of priorities) {
+        const from = current[unitIdx];
+        const currentHom = homogeneityPriorityForUnit(unitIdx, from, current, units, classMembers, data, structures);
+        if (currentHom <= 0) continue;
+
+        let bestMove = null;
+        const classOrder = targetClassOrderForUnit(unitIdx, current, units, data, structures).slice(0, 4);
+
+        for (const target of classOrder) {
+          const candidate = [...current];
+          candidate[unitIdx] = target;
+          const candidateScore = scoreUnitAssignment(candidate, units, data, structures);
+          if (candidateScore + 0.5 < currentScore) {
+            if (!bestMove || candidateScore < bestMove.score) {
+              bestMove = { candidate, score: candidateScore };
+            }
+          }
+        }
+
+        if (bestMove) {
+          current = repairUnitForbiddenConflicts(bestMove.candidate, units, data, structures, 2);
+          currentScore = scoreUnitAssignment(current, units, data, structures);
+          improved = true;
+        }
+      }
+
+      const swapPairs = generateSwapCandidates(current, units, data, structures, 180);
+      let bestSwap = null;
+      for (const [a, b] of swapPairs) {
+        const candidate = [...current];
+        const tmp = candidate[a];
+        candidate[a] = candidate[b];
+        candidate[b] = tmp;
+        const candidateScore = scoreUnitAssignment(candidate, units, data, structures);
+        if (candidateScore + 0.5 < currentScore) {
+          if (!bestSwap || candidateScore < bestSwap.score) {
+            bestSwap = { candidate, score: candidateScore };
+          }
+        }
+      }
+
+      if (bestSwap) {
+        current = repairUnitForbiddenConflicts(bestSwap.candidate, units, data, structures, 2);
+        currentScore = scoreUnitAssignment(current, units, data, structures);
+        improved = true;
+      }
+
+      if (!improved) break;
+      await sleepFrame();
+    }
+
+    return { unitClass: current, score: currentScore };
+  }
+
+  async function optimizeAsync(data, structures) {
+    const units = buildUnits(data);
+
+    const budget = Math.max(1000, data.config.searchIterations || 12000);
+    const restartCount = Math.max(1, Math.min(4, Math.round(budget / 5000)));
+    const maxPasses = Math.max(5, Math.min(16, Math.round(budget / 1400)));
+    const maxUnitsPerPass = Math.max(20, Math.min(units.length, Math.round(budget / 260)));
+    const maxSwapChecks = Math.max(30, Math.min(140, Math.round(budget / 140)));
+
+    let bestOverall = null;
+    const startTime = performance.now();
+    let completedSteps = 0;
+    const totalSteps = restartCount * maxPasses * 2;
+
+    for (let restart = 0; restart < restartCount; restart++) {
+      const unitsView = restart === 0 ? units : shuffle(units);
+      let currentUnitClass = createInitialUnitAssignment(data, structures, unitsView);
+      currentUnitClass = repairUnitHardWishMinimum(currentUnitClass, unitsView, data, structures, 18);
+      currentUnitClass = repairUnitForbiddenConflicts(currentUnitClass, unitsView, data, structures, 12);
+      currentUnitClass = repairUnitHardWishMinimum(currentUnitClass, unitsView, data, structures, 8);
+      let currentObjective = evaluateUnitObjective(currentUnitClass, unitsView, data, structures);
+      let currentScore = currentObjective.score;
+
+      if (!bestOverall || isBetterObjective(currentObjective, bestOverall.objective)) {
+        bestOverall = { unitsView, unitClass: [...currentUnitClass], score: currentScore, objective: currentObjective };
+      }
+
+      let noImprovePasses = 0;
+
+      for (let pass = 0; pass < maxPasses; pass++) {
+        let improvedThisPass = false;
+
+        // Move phase
+        const priorities = computeUnitPriorities(currentUnitClass, unitsView, data, structures)
+          .slice(0, Math.min(maxUnitsPerPass, unitsView.length));
+
+        for (const { idx: unitIdx } of priorities) {
+          const from = currentUnitClass[unitIdx];
+          let bestMove = null;
+          const classOrder = targetClassOrderForUnit(unitIdx, currentUnitClass, unitsView, data, structures);
+
+          for (const target of classOrder) {
+            if (target === from) continue;
+
+            const candidate = [...currentUnitClass];
+            candidate[unitIdx] = target;
+            const candidateObjective = evaluateUnitObjective(candidate, unitsView, data, structures);
+
+            if (isBetterObjective(candidateObjective, currentObjective)) {
+              const conflictCount = countForbiddenConflictsInUnitAssignment(candidate, unitsView, structures);
+              if (!bestMove ||
+                  isBetterObjective(candidateObjective, bestMove.objective) ||
+                  (candidateObjective.hardWish.totalShortfall === bestMove.objective.hardWish.totalShortfall &&
+                   conflictCount < bestMove.conflictCount)) {
+                bestMove = { candidate, objective: candidateObjective, conflictCount };
+              }
+            }
+
+            // Early stop if a very good move is found
+            if (bestMove &&
+                bestMove.objective.hardWish.totalShortfall < currentObjective.hardWish.totalShortfall) break;
+          }
+
+          if (bestMove) {
+            currentUnitClass = bestMove.candidate;
+            currentUnitClass = repairUnitHardWishMinimum(currentUnitClass, unitsView, data, structures, 2);
+            currentUnitClass = repairUnitForbiddenConflicts(currentUnitClass, unitsView, data, structures, 3);
+            currentUnitClass = repairUnitHardWishMinimum(currentUnitClass, unitsView, data, structures, 2);
+            currentObjective = evaluateUnitObjective(currentUnitClass, unitsView, data, structures);
+            currentScore = currentObjective.score;
+            improvedThisPass = true;
+
+            if (!bestOverall || isBetterObjective(currentObjective, bestOverall.objective)) {
+              bestOverall = { unitsView, unitClass: [...currentUnitClass], score: currentScore, objective: currentObjective };
+            }
+          }
+        }
+
+        completedSteps++;
+        {
+          const progress = completedSteps / totalSteps;
+          const elapsedSeconds = (performance.now() - startTime) / 1000;
+          const eta = progress > 0 ? (elapsedSeconds / progress) - elapsedSeconds : null;
+          updateProgress(progress, bestOverall.score, eta, `Optimierung: Neustart ${restart + 1}/${restartCount}, Durchgang ${pass + 1}/${maxPasses} – Verschieben (harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0})`);
+          await sleepFrame();
+        }
+
+        // Swap phase
+        const swapPairs = generateSwapCandidates(currentUnitClass, unitsView, data, structures, maxSwapChecks);
+        let bestSwap = null;
+
+        for (const [a, b] of swapPairs) {
+          const candidate = [...currentUnitClass];
+          const tmp = candidate[a];
+          candidate[a] = candidate[b];
+          candidate[b] = tmp;
+
+          const candidateObjective = evaluateUnitObjective(candidate, unitsView, data, structures);
+          if (isBetterObjective(candidateObjective, currentObjective)) {
+            const conflictCount = countForbiddenConflictsInUnitAssignment(candidate, unitsView, structures);
+            if (!bestSwap ||
+                isBetterObjective(candidateObjective, bestSwap.objective) ||
+                (candidateObjective.hardWish.totalShortfall === bestSwap.objective.hardWish.totalShortfall &&
+                 conflictCount < bestSwap.conflictCount)) {
+              bestSwap = { candidate, objective: candidateObjective, conflictCount };
+            }
+          }
+        }
+
+        if (bestSwap) {
+          currentUnitClass = bestSwap.candidate;
+          currentUnitClass = repairUnitHardWishMinimum(currentUnitClass, unitsView, data, structures, 2);
+          currentUnitClass = repairUnitForbiddenConflicts(currentUnitClass, unitsView, data, structures, 4);
+          currentUnitClass = repairUnitHardWishMinimum(currentUnitClass, unitsView, data, structures, 2);
+          currentObjective = evaluateUnitObjective(currentUnitClass, unitsView, data, structures);
+          currentScore = currentObjective.score;
+          improvedThisPass = true;
+
+          if (!bestOverall || isBetterObjective(currentObjective, bestOverall.objective)) {
+            bestOverall = { unitsView, unitClass: [...currentUnitClass], score: currentScore, objective: currentObjective };
+          }
+        }
+
+        completedSteps++;
+        {
+          const progress = completedSteps / totalSteps;
+          const elapsedSeconds = (performance.now() - startTime) / 1000;
+          const eta = progress > 0 ? (elapsedSeconds / progress) - elapsedSeconds : null;
+          updateProgress(progress, bestOverall.score, eta, `Optimierung: Neustart ${restart + 1}/${restartCount}, Durchgang ${pass + 1}/${maxPasses} – Tauschen (harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0})`);
+          if (pass % 2 === 1 || pass === maxPasses - 1) {
+            log(`Neustart ${restart + 1}/${restartCount}, Durchgang ${pass + 1}/${maxPasses}, bester Score: ${bestOverall.score}, harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0}, NichtZusammen-Konflikte: ${countForbiddenConflictsInUnitAssignment(bestOverall.unitClass, bestOverall.unitsView, structures)}`);
+          }
+          await sleepFrame();
+        }
+
+        if (improvedThisPass) {
+          noImprovePasses = 0;
+        } else {
+          noImprovePasses++;
+          if (noImprovePasses >= 2) break;
+        }
+      }
+    }
+
+    updateProgress(0.96, bestOverall.score, null, `Feinabstimmung für starke Homogenitätsregeln (harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0})`);
+    const polished = await polishStrongHomogeneity(bestOverall.unitClass, bestOverall.unitsView, data, structures);
+    if (polished) {
+      const polishedObjective = evaluateUnitObjective(polished.unitClass, bestOverall.unitsView, data, structures);
+      if (isBetterObjective(polishedObjective, bestOverall.objective)) {
+        bestOverall = { ...bestOverall, unitClass: polished.unitClass, score: polished.score, objective: polishedObjective };
+        log(`Feinabstimmung verbessert Score auf ${bestOverall.score}; harte Wunsch-Lücken: ${bestOverall.objective.hardWish.totalShortfall}`);
+      }
+    }
+
+    const finalStudentAssignment = studentAssignmentFromUnitAssignment(bestOverall.unitsView, bestOverall.unitClass);
+    const { classes, stats } = computeStats(finalStudentAssignment, data, structures);
+    return {
+      studentAssignment: finalStudentAssignment,
+      classes,
+      stats,
+      score: bestOverall.score,
+      structures
+    };
+  }
+
+  function buildResultRows(result, data, structures) {
+    return data.students.map(s => ({
+      Vorname: s.firstName,
+      Nachname: s.lastName,
+      AlteKlasse: s.oldClass,
+      Leistungsbereich: s.level,
+      Geschlecht: s.gender,
+      SchuelerID: s.id,
+      NeueKlasse: getClassLabel(result.studentAssignment[s.id], structures)
+    }));
+  }
+
+  function buildSummaryRows(result, data) {
+    return result.stats.map((st, idx) => ({
+      NeueKlasse: getClassLabel(idx, result.structures),
+      Groesse: st.size,
+      LeistungPlus: st.byLevel["+"],
+      LeistungNull: st.byLevel["0"],
+      LeistungMinus: st.byLevel["-"],
+      Maennlich: st.byGender.m,
+      Weiblich: st.byGender.w
+    }));
+  }
+
+  function getGroupMap(data) {
+    const map = new Map();
+    for (const g of data.groups) map.set(g.id, g);
+    return map;
+  }
+
+  function computeWishAnalysis(result, data, structures) {
+    const sourceGroups = (data.inputGroups && data.inputGroups.length) ? data.inputGroups : data.groups;
+    const groupAnalysis = [];
+    const studentAgg = new Map();
+    const perClass = Array.from({ length: data.config.classCount }, (_, idx) => ({
+      classIndex: idx,
+      studentsWithWishes: 0,
+      satisfiedStudents: 0,
+      unsatisfiedStudents: 0
+    }));
+
+    for (const g of sourceGroups) {
+      const classSet = new Set(g.members.map(sid => result.studentAssignment[sid]));
+      const fulfilled = classSet.size === 1;
+      const partiallyFulfilled = !fulfilled && [...classSet].length < g.members.length;
+
+      groupAnalysis.push({
+        groupId: g.id,
+        memberCount: g.members.length,
+        fulfilled,
+        partiallyFulfilled,
+        classes: [...classSet].map(x => getClassLabel(x, structures)).join(", "),
+        members: g.members.map(sid => structures.studentById.get(sid).name).join(", ")
+      });
+
+      for (const sid of g.members) {
+        if (!studentAgg.has(sid)) {
+          const student = structures.studentById.get(sid);
+          studentAgg.set(sid, {
+            studentId: sid,
+            name: student.name,
+            oldClass: student.oldClass,
+            newClass: getClassLabel(result.studentAssignment[sid], structures),
+            desiredPartners: new Set(),
+            fulfilledPartners: new Set(),
+            groups: new Set()
+          });
+        }
+        const agg = studentAgg.get(sid);
+        agg.groups.add(g.id);
+
+        for (const other of g.members) {
+          if (other === sid) continue;
+          agg.desiredPartners.add(other);
+          if (result.studentAssignment[other] === result.studentAssignment[sid]) {
+            agg.fulfilledPartners.add(other);
+          }
+        }
+      }
+    }
+
+    const studentWishDetails = [...studentAgg.values()].map(agg => {
+      const missingIds = [...agg.desiredPartners].filter(id => !agg.fulfilledPartners.has(id));
+      const row = {
+        studentId: agg.studentId,
+        name: agg.name,
+        oldClass: agg.oldClass,
+        newClass: agg.newClass,
+        groupCount: agg.groups.size,
+        desiredCount: agg.desiredPartners.size,
+        fulfilledCount: agg.fulfilledPartners.size,
+        missingCount: missingIds.length,
+        sameClassWith: [...agg.fulfilledPartners].map(id => structures.studentById.get(id).name).join(", "),
+        missing: missingIds.map(id => structures.studentById.get(id).name).join(", "),
+        groups: [...agg.groups].join(", ")
+      };
+
+      const cls = result.studentAssignment[row.studentId];
+      perClass[cls].studentsWithWishes += 1;
+      if (row.fulfilledCount > 0) perClass[cls].satisfiedStudents += 1;
+      else perClass[cls].unsatisfiedStudents += 1;
+
+      return row;
+    }).sort((a, b) => a.name.localeCompare(b.name, "de"));
+
+    const unmetStudentRows = studentWishDetails
+      .filter(x => x.fulfilledCount < x.desiredCount)
+      .sort((a, b) => b.missingCount - a.missingCount || a.name.localeCompare(b.name, "de"));
+
+    const noWishStudents = studentWishDetails
+      .filter(x => x.fulfilledCount === 0)
+      .sort((a, b) => b.desiredCount - a.desiredCount || a.name.localeCompare(b.name, "de"));
+
+    return { groupAnalysis, studentWishDetails, unmetStudentRows, noWishStudents, perClass };
+  }
+
+  function computeConflictAnalysis(result, data, structures) {
+    const forbiddenConflicts = [];
+    for (let k = 0; k < result.classes.length; k++) {
+      const members = result.classes[k].members;
+      for (let i = 0; i < members.length; i++) {
+        const a = members[i];
+        const forbidden = structures.forbiddenMap.get(a);
+        if (!forbidden) continue;
+        for (let j = i + 1; j < members.length; j++) {
+          const b = members[j];
+          if (forbidden.has(b)) {
+            forbiddenConflicts.push({
+              className: getClassLabel(k, structures),
+              studentA: structures.studentById.get(a).name,
+              studentB: structures.studentById.get(b).name
+            });
+          }
+        }
+      }
+    }
+
+    const sizeIssues = result.stats
+      .map((st, idx) => ({
+        className: getClassLabel(idx, structures),
+        size: st.size,
+        tooSmall: Math.max(0, data.config.minClassSize - st.size),
+        tooLarge: Math.max(0, st.size - data.config.maxClassSize)
+      }))
+      .filter(x => x.tooSmall > 0 || x.tooLarge > 0);
+
+    const togetherMisses = [];
+    for (const [a, b] of (data.togetherPairs || [])) {
+      if (result.studentAssignment[a] !== result.studentAssignment[b]) {
+        togetherMisses.push({
+          className: `${getClassLabel(result.studentAssignment[a], structures)} / ${getClassLabel(result.studentAssignment[b], structures)}`,
+          studentA: structures.studentById.get(a).name,
+          studentB: structures.studentById.get(b).name
+        });
+      }
+    }
+
+    const hardWishShortfalls = [];
+    const hardWishTarget = Math.max(0, Math.min(4, Number(data.config.minWishHard) || 0));
+    if (hardWishTarget > 0) {
+      for (const [sid, partnersSet] of structures.wishPartnersByStudent.entries()) {
+        const desiredCount = partnersSet.size;
+        if (!desiredCount) continue;
+
+        const required = Math.min(hardWishTarget, desiredCount);
+        let fulfilled = 0;
+        for (const other of partnersSet) {
+          if (result.studentAssignment[other] === result.studentAssignment[sid]) fulfilled++;
+        }
+
+        if (fulfilled < required) {
+          hardWishShortfalls.push({
+            className: getClassLabel(result.studentAssignment[sid], structures),
+            student: structures.studentById.get(sid).name,
+            fulfilled,
+            required
+          });
+        }
+      }
+    }
+
+    return { forbiddenConflicts, togetherMisses, sizeIssues, hardWishShortfalls };
+  }
+
+  function renderKpis(result, wishAnalysis, conflictAnalysis, data) {
+    const fulfilledGroups = wishAnalysis.groupAnalysis.filter(x => x.fulfilled).length;
+    const partialGroups = wishAnalysis.groupAnalysis.filter(x => x.partiallyFulfilled).length;
+    const totalGroups = wishAnalysis.groupAnalysis.length;
+    const noWishCount = wishAnalysis.noWishStudents.length;
+    const avgWishRate = wishAnalysis.studentWishDetails.length
+      ? Math.round(
+          (wishAnalysis.studentWishDetails.reduce((sum, x) => sum + (x.desiredCount ? x.fulfilledCount / x.desiredCount : 1), 0)
+          / wishAnalysis.studentWishDetails.length) * 100
+        )
+      : 100;
+
+    const items = [
+      { value: result.score, label: "Score" },
+      { value: `${fulfilledGroups}/${totalGroups}`, label: "Voll erfüllte Gruppen" },
+      { value: partialGroups, label: "Teilweise erfüllte Gruppen" },
+      { value: `${avgWishRate}%`, label: "Durchschnittliche Wunscherfüllung" },
+      { value: noWishCount, label: "Schüler ohne erfüllten Wunsch" },
+      { value: conflictAnalysis.forbiddenConflicts.length, label: "NichtZusammen-Konflikte" },
+      { value: conflictAnalysis.togetherMisses.length, label: "SollZusammen verletzt" },
+      { value: conflictAnalysis.hardWishShortfalls.length, label: "Unter harter Wunsch-Mindestzahl" }
+    ];
+
+    els.analysisKpis.innerHTML = items.map(item => `
+      <div class="stat-card">
+        <div class="stat-value">${item.value}</div>
+        <div class="stat-label">${item.label}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderTable(rows, columns, emptyText) {
+    if (!rows.length) return `<div class="empty">${emptyText}</div>`;
+    const head = columns.map(c => `<th>${c.label}</th>`).join("");
+    const body = rows.map(row => `
+      <tr>${columns.map(c => `<td>${row[c.key] ?? ""}</td>`).join("")}</tr>
+    `).join("");
+    return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  function renderAnalysis(result, data, structures) {
+    const wishAnalysis = computeWishAnalysis(result, data, structures);
+    const conflictAnalysis = computeConflictAnalysis(result, data, structures);
+    renderKpis(result, wishAnalysis, conflictAnalysis, data);
+
+    els.unmetWishTable.innerHTML = renderTable(
+      wishAnalysis.unmetStudentRows.slice(0, 200),
+      [
+        { key: "name", label: "Schüler" },
+        { key: "newClass", label: "Neue Klasse" },
+        { key: "fulfilledCount", label: "Erfüllt" },
+        { key: "desiredCount", label: "Gewünscht" },
+        { key: "missing", label: "Fehlende Wunschpartner" }
+      ],
+      "Alle erfassten Wünsche wurden berücksichtigt."
+    );
+
+    els.noWishTable.innerHTML = renderTable(
+      wishAnalysis.noWishStudents.slice(0, 200),
+      [
+        { key: "name", label: "Schüler" },
+        { key: "oldClass", label: "Alte Klasse" },
+        { key: "newClass", label: "Neue Klasse" },
+        { key: "missing", label: "Gewünschte Mitschüler" }
+      ],
+      "Es gibt keinen Schüler, für den gar kein Wunsch erfüllt wurde."
+    );
+
+    const conflictBadges = [];
+    if (!conflictAnalysis.forbiddenConflicts.length) conflictBadges.push('<span class="ok-badge">Keine NichtZusammen-Konflikte</span>');
+    else conflictBadges.push(`<span class="warn-badge">${conflictAnalysis.forbiddenConflicts.length} NichtZusammen-Konflikte</span>`);
+    if (!conflictAnalysis.togetherMisses.length) conflictBadges.push('<span class="ok-badge">Alle SollZusammen-Paare erfüllt</span>');
+    else conflictBadges.push(`<span class="warn-badge">${conflictAnalysis.togetherMisses.length} SollZusammen-Verletzungen</span>`);
+    if (!conflictAnalysis.sizeIssues.length) conflictBadges.push('<span class="ok-badge">Alle Klassengrößen im Zielbereich</span>');
+    else conflictBadges.push(`<span class="warn-badge">${conflictAnalysis.sizeIssues.length} Größenabweichungen</span>`);
+    if ((Number(data.config.minWishHard) || 0) > 0) {
+      if (!conflictAnalysis.hardWishShortfalls.length) conflictBadges.push('<span class="ok-badge">Harte Mindestzahl erfüllter Wünsche eingehalten</span>');
+      else conflictBadges.push(`<span class="warn-badge">${conflictAnalysis.hardWishShortfalls.length} Schüler unter harter Mindestzahl</span>`);
+    }
+
+    const conflictRows = [
+      ...conflictAnalysis.forbiddenConflicts.map(x => ({
+        typ: "NichtZusammen",
+        details: `${x.studentA} / ${x.studentB}`,
+        klasse: x.className
+      })),
+      ...conflictAnalysis.togetherMisses.map(x => ({
+        typ: "SollZusammen",
+        details: `${x.studentA} / ${x.studentB}`,
+        klasse: x.className
+      })),
+      ...conflictAnalysis.sizeIssues.map(x => ({
+        typ: "Klassengröße",
+        details: `Größe ${x.size}`,
+        klasse: x.className
+      })),
+      ...conflictAnalysis.hardWishShortfalls.map(x => ({
+        typ: "Harte Mindestzahl Wünsche",
+        details: `${x.student}: erfüllt ${x.fulfilled}, gefordert ${x.required}`,
+        klasse: x.className
+      }))
+    ];
+
+    els.conflictSummary.innerHTML = `
+      <div style="margin-bottom:10px;">${conflictBadges.join(" ")}</div>
+      ${renderTable(
+        conflictRows,
+        [
+          { key: "typ", label: "Typ" },
+          { key: "klasse", label: "Klasse / Gruppe" },
+          { key: "details", label: "Details" }
+        ],
+        "Keine Konflikte oder Regelhinweise vorhanden."
+      )}
+    `;
+
+    const classComparisonRows = result.stats.map((st, idx) => {
+      const classWish = wishAnalysis.perClass[idx];
+      const deviation = structures.oldClasses
+        .map(oldClass => Math.max(0, Math.abs(st.byOldClass[oldClass] - structures.targetOldClassPerClass[oldClass]) - data.config.oldClassTolerance))
+        .reduce((a, b) => a + b, 0);
+
+      const wishRate = classWish.studentsWithWishes
+        ? Math.round((classWish.satisfiedStudents / classWish.studentsWithWishes) * 100)
+        : 100;
+
+      return {
+        klasse: getClassLabel(idx, result.structures),
+        groesse: st.size,
+        wuensche: `${wishRate}%`,
+        konflikte: conflictAnalysis.forbiddenConflicts.filter(x => x.className === getClassLabel(idx, result.structures)).length +
+          conflictAnalysis.togetherMisses.filter(x => String(x.className).includes(getClassLabel(idx, result.structures))).length,
+        plusminus: `${st.byLevel["+"]}/${st.byLevel["0"]}/${st.byLevel["-"]}`,
+        geschlecht: `${st.byGender.m}/${st.byGender.w}`,
+        alteklassen: deviation.toFixed(1)
+      };
+    });
+
+    els.classComparison.innerHTML = renderTable(
+      classComparisonRows,
+      [
+        { key: "klasse", label: "Klasse" },
+        { key: "groesse", label: "Größe" },
+        { key: "wuensche", label: "Wunscherfüllung" },
+        { key: "konflikte", label: "Konflikte" },
+        { key: "plusminus", label: "+ / 0 / -" },
+        { key: "geschlecht", label: "m / w" },
+        { key: "alteklassen", label: "Abweichung alte Klassen" }
+      ],
+      "Keine Daten."
+    );
+
+    renderSizeBars(result, data);
+    renderCompositionBars(result, data);
+    renderOldClassMatrix(result, data, structures);
+  }
+
+  function renderSizeBars(result, data) {
+    const maxValue = Math.max(...result.stats.map(x => x.size), data.config.maxClassSize);
+    els.sizeBars.innerHTML = result.stats.map((st, idx) => {
+      const pct = maxValue ? (st.size / maxValue) * 100 : 0;
+      const ok = st.size >= data.config.minClassSize && st.size <= data.config.maxClassSize;
+      return `
+        <div class="bar-row">
+          <div>${getClassLabel(idx, currentResult?.structures || result.structures)}</div>
+          <div class="stack-bar"><div class="size-bar-fill" style="width:${pct}%"></div></div>
+          <div>${st.size}${ok ? "" : " !"}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function percent(v, total) {
+    return total ? (v / total) * 100 : 0;
+  }
+
+  function renderCompositionBars(result) {
+    els.performanceBars.innerHTML = result.stats.map((st, idx) => `
+      <div class="bar-row">
+        <div>${getClassLabel(idx, currentResult?.structures || result.structures)}</div>
+        <div class="stack-bar">
+          <div class="seg plus" style="width:${percent(st.byLevel["+"], st.size)}%"></div>
+          <div class="seg zero" style="width:${percent(st.byLevel["0"], st.size)}%"></div>
+          <div class="seg minus" style="width:${percent(st.byLevel["-"], st.size)}%"></div>
+        </div>
+        <div>${st.byLevel["+"]}/${st.byLevel["0"]}/${st.byLevel["-"]}</div>
+      </div>
+    `).join("");
+
+    els.genderBars.innerHTML = result.stats.map((st, idx) => `
+      <div class="bar-row">
+        <div>${getClassLabel(idx, currentResult?.structures || result.structures)}</div>
+        <div class="stack-bar">
+          <div class="seg male" style="width:${percent(st.byGender.m, st.size)}%"></div>
+          <div class="seg female" style="width:${percent(st.byGender.w, st.size)}%"></div>
+        </div>
+        <div>${st.byGender.m}/${st.byGender.w}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderOldClassMatrix(result, data, structures) {
+    const cols = structures.oldClasses.map(oldClass => `<th>${oldClass}</th>`).join("");
+    const rows = result.stats.map((st, idx) => {
+      const cells = structures.oldClasses.map(oldClass => {
+        const val = st.byOldClass[oldClass];
+        const target = structures.targetOldClassPerClass[oldClass];
+        const bad = Math.abs(val - target) > data.config.oldClassTolerance;
+        return `<td${bad ? ' style="background:#fff1dd;"' : ""}>${val}</td>`;
+      }).join("");
+      return `<tr><td>${getClassLabel(idx, result.structures)}</td>${cells}</tr>`;
+    }).join("");
+    els.oldClassMatrix.innerHTML = `
+      <div class="small" style="margin-bottom:8px;">Orange markiert: außerhalb der gewählten Toleranz.</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Klasse</th>${cols}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function setSelectionInfo() {
+    if (!currentResult) {
+      els.selectionInfo.textContent = "Noch keine berechneten Klassen.";
+      els.clearSelectionBtn.disabled = true;
+      els.recalcAnalysisBtn.disabled = true;
+      return;
+    }
+    const count = selectedStudents.size;
+    els.selectionInfo.innerHTML = count
+      ? `${count} Schüler ausgewählt. Ziehen Sie einen ausgewählten Schüler auf eine andere Klasse.`
+      : `Keine Auswahl. Sie können mehrere Schüler anklicken und gemeinsam verschieben.`;
+    els.clearSelectionBtn.disabled = count === 0;
+    els.recalcAnalysisBtn.disabled = false;
+  }
+
+  function toggleStudentSelection(sid) {
+    if (selectedStudents.has(sid)) selectedStudents.delete(sid);
+    else selectedStudents.add(sid);
+    renderClasses();
+    setSelectionInfo();
+  }
+
+  function clearSelection() {
+    selectedStudents.clear();
+    renderClasses();
+    setSelectionInfo();
+  }
+
+  function refreshSelectionStyles() {
+    els.classOverview.querySelectorAll(".student-chip").forEach(chip => {
+      chip.classList.toggle("selected", selectedStudents.has(chip.dataset.studentId));
+    });
+  }
+
+  function moveStudentsToClass(studentIds, targetClass) {
+    if (!currentResult) return;
+
+    const candidateAssignment = { ...currentResult.studentAssignment };
+    let moved = 0;
+    for (const sid of studentIds) {
+      if (candidateAssignment[sid] !== targetClass) {
+        candidateAssignment[sid] = targetClass;
+        moved++;
+      }
+    }
+    if (!moved) return;
+
+    const forbiddenConflicts = countForbiddenConflictsInAssignment(candidateAssignment, currentResult.structures);
+    const togetherMisses = (workbookData.togetherPairs || []).filter(([a, b]) => candidateAssignment[a] !== candidateAssignment[b]).length;
+
+    currentResult.studentAssignment = candidateAssignment;
+    const recomputed = computeStats(currentResult.studentAssignment, workbookData, currentResult.structures);
+    currentResult.classes = recomputed.classes;
+    currentResult.stats = recomputed.stats;
+    currentResult.score = scoreAssignment(currentResult.studentAssignment, workbookData, currentResult.structures);
+
+    log(`Manuelle Verschiebung: ${moved} Schüler nach ${getClassLabel(targetClass, currentResult.structures)}. Neuer Score: ${currentResult.score}`);
+    if (forbiddenConflicts > 0) {
+      setStatus(`Manuelle Anpassung übernommen. Es gibt jetzt ${forbiddenConflicts} NichtZusammen-Konflikt(e). Aktueller Score: ${currentResult.score}`, "warn");
+      log(`Hinweis: Die aktuelle Verteilung enthält ${forbiddenConflicts} NichtZusammen-Konflikt(e).`);
+    } else {
+      setStatus(`Manuelle Anpassung übernommen. Analyse wurde aktualisiert. Aktueller Score: ${currentResult.score}`, "warn");
+    }
+    renderAllResultViews();
+  }
+
+  function renderClasses() {
+    if (!currentResult) {
+      els.classOverview.innerHTML = '<div class="empty">Noch kein Ergebnis vorhanden.</div>';
+      return;
+    }
+
+    els.classOverview.innerHTML = currentResult.classes.map((cls, idx) => {
+      const st = currentResult.stats[idx];
+      const warnCount = [
+        st.size < workbookData.config.minClassSize || st.size > workbookData.config.maxClassSize,
+        computeConflictAnalysis(currentResult, workbookData, currentResult.structures).forbiddenConflicts.some(x => x.className === getClassLabel(idx, currentResult.structures))
+      ].filter(Boolean).length;
+
+      const sortedMembers = sortStudentIds(cls.members, currentResult.structures, currentClassSortMode);
+      const colorContext = buildWishGroupColorContext();
+      const studentChips = sortedMembers.map(sid => {
+        const s = currentResult.structures.studentById.get(sid);
+        const selected = selectedStudents.has(sid) ? " selected" : "";
+        const fill = colorContext.studentColorById[sid] || "#ffffff";
+        const hasGroupColor = colorContext.studentHasFulfilledWish[sid] ? " has-group-color" : "";
+        const hasAnyWish = !!(currentResult.structures.wishPartnersByStudent?.get(sid)?.size);
+        const nameClass = hasAnyWish && !colorContext.studentHasFulfilledWish[sid] ? "name-unfulfilled" : "";
+        return `
+          <div class="student-chip${selected}${hasGroupColor}" draggable="true" data-student-id="${sid}" style="background:${fill};">
+            <div><b class="${nameClass}">${s.firstName}</b></div>
+            <div class="sub ${nameClass}" style="margin-top:1px;">${s.lastName}</div>
+            <div class="sub" style="margin-top:4px;">${s.oldClass} · ${s.level} · ${s.gender}</div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="class-card" data-class-index="${idx}">
+          <div class="class-header">
+            <div>
+              <h3>${getClassLabel(idx, currentResult.structures)}</h3>
+              <div class="small">Größe ${st.size}</div>
+            </div>
+            <div>
+              ${warnCount ? '<span class="warn-badge">Prüfen</span>' : '<span class="ok-badge">Stabil</span>'}
+            </div>
+          </div>
+
+          <div>
+            <span class="pill">+ / 0 / - : ${st.byLevel["+"]} / ${st.byLevel["0"]} / ${st.byLevel["-"]}</span>
+            <span class="pill">m / w : ${st.byGender.m} / ${st.byGender.w}</span>
+          </div>
+
+          <details data-class-details="${idx}" ${expandedClasses.has(idx) ? "open" : ""}>
+            <summary>Schüler anzeigen</summary>
+            <div class="student-list">${studentChips || '<div class="empty">Keine Schüler</div>'}</div>
+          </details>
+        </div>
+      `;
+    }).join("");
+
+    els.classOverview.querySelectorAll(".student-chip").forEach(chip => {
+      chip.addEventListener("click", (event) => {
+        event.stopPropagation();
+        toggleStudentSelection(chip.dataset.studentId);
+      });
+
+      chip.addEventListener("dragstart", (event) => {
+        const sid = chip.dataset.studentId;
+        if (!selectedStudents.has(sid)) {
+          selectedStudents.clear();
+          selectedStudents.add(sid);
+          refreshSelectionStyles();
+          setSelectionInfo();
+        }
+        event.dataTransfer.setData("text/plain", JSON.stringify([...selectedStudents]));
+        event.dataTransfer.effectAllowed = "move";
+      });
+
+      chip.addEventListener("dragend", () => {
+        els.classOverview.querySelectorAll(".class-card").forEach(card => card.classList.remove("drag-over"));
+      });
+    });
+
+    els.classOverview.querySelectorAll(".class-card").forEach(card => {
+      card.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        card.classList.add("drag-over");
+      });
+      card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+      card.addEventListener("drop", (event) => {
+        event.preventDefault();
+        card.classList.remove("drag-over");
+        const targetClass = Number(card.dataset.classIndex);
+        let ids = [];
+        try {
+          ids = JSON.parse(event.dataTransfer.getData("text/plain") || "[]");
+        } catch {
+          ids = [...selectedStudents];
+        }
+        if (!ids.length) ids = [...selectedStudents];
+        moveStudentsToClass(ids, targetClass);
+      });
+    });
+
+    els.classOverview.querySelectorAll("details[data-class-details]").forEach(details => {
+      details.addEventListener("toggle", () => {
+        const idx = Number(details.dataset.classDetails);
+        if (details.open) expandedClasses.add(idx);
+        else expandedClasses.delete(idx);
+      });
+    });
+  }
+
+  function renderAllResultViews() {
+    if (!currentResult) return;
+    renderClasses();
+    renderAnalysis(currentResult, workbookData, currentResult.structures);
+    updateAdvancedSummaryUI();
+    setSelectionInfo();
+  }
+
+  function downloadBlob(filename, blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function hexToRgb(hex) {
+    const clean = String(hex || "").replace("#", "");
+    if (clean.length !== 6) return [255, 255, 255];
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16)
+    ];
+  }
+
+  function hexToArgb(hex) {
+    const clean = String(hex || "").replace("#", "");
+    return `FF${clean.padStart(6, "F").slice(0, 6).toUpperCase()}`;
+  }
+
+  function buildWishGroupColorContext() {
+    const palette = [
+      "#FDE68A", "#BFDBFE", "#C7D2FE", "#BBF7D0", "#FBCFE8", "#FED7AA",
+      "#A7F3D0", "#DDD6FE", "#FDE2E4", "#FEF3C7", "#BAE6FD", "#E9D5FF",
+      "#D9F99D", "#F5D0FE", "#FECACA", "#CCE5FF", "#D1FAE5", "#E5E7EB"
+    ];
+
+    const groups = ((workbookData && workbookData.inputGroups) ? workbookData.inputGroups : [])
+      .filter(g => Array.isArray(g.members) && g.members.length > 1)
+      .slice()
+      .sort((a, b) => String(a.id).localeCompare(String(b.id), "de"));
+
+    const studentGroupId = {};
+    const studentColorById = {};
+    const groupColorById = {};
+    const fulfilledGroupIds = new Set();
+    const studentHasFulfilledWish = {};
+
+    groups.forEach((group, idx) => {
+      const color = palette[idx % palette.length];
+      groupColorById[group.id] = color;
+
+      const membersByClass = new Map();
+      group.members.forEach(studentId => {
+        const cls = currentResult?.studentAssignment?.[studentId];
+        if (!Number.isInteger(cls)) return;
+        if (!membersByClass.has(cls)) membersByClass.set(cls, []);
+        membersByClass.get(cls).push(studentId);
+      });
+
+      membersByClass.forEach((memberIds) => {
+        if (memberIds.length >= 2) {
+          fulfilledGroupIds.add(group.id);
+          memberIds.forEach(studentId => {
+            if (!studentHasFulfilledWish[studentId]) {
+              studentHasFulfilledWish[studentId] = true;
+              studentGroupId[studentId] = group.id;
+              studentColorById[studentId] = color;
+            }
+          });
+        }
+      });
+    });
+
+    return {
+      enabled: !!els.exportGroupColorsInput?.checked,
+      studentGroupId,
+      studentColorById,
+      groupColorById,
+      fulfilledGroupIds,
+      studentHasFulfilledWish
+    };
+  }
+
+  function getSortedClassExportData() {
+    if (!currentResult) return [];
+
+    return currentResult.classes.map((cls, idx) => {
+      const members = sortStudentIds(cls.members, currentResult.structures, currentClassSortMode);
+      const colorContext = buildWishGroupColorContext();
+      const students = members.map(sid => {
+        const s = currentResult.structures.studentById.get(sid);
+        return {
+          studentId: sid,
+          AlteKlasse: s.oldClass,
+          Nachname: s.lastName,
+          Vorname: s.firstName,
+          Leistung: s.level,
+          Geschlecht: s.gender,
+          Wunschgruppe: colorContext.studentGroupId[sid] || "",
+          WunschgruppenFarbe: colorContext.studentColorById[sid] || ""
+        };
+      });
+
+      return {
+        classIndex: idx,
+        classLabel: getClassLabel(idx, currentResult.structures),
+        size: students.length,
+        students
+      };
+    });
+  }
+
+  async function exportClassOverviewExcel() {
+    if (!currentResult) return;
+
+    const classData = getSortedClassExportData();
+    const colorContext = buildWishGroupColorContext();
+    const sortLabel = getSortModeLabel(currentClassSortMode);
+
+    if (!(window.ExcelJS && window.ExcelJS.Workbook)) {
+      throw new Error("ExcelJS ist nicht geladen.");
+    }
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = "Klassenmischer";
+    wb.created = new Date();
+
+    const overview = wb.addWorksheet("Übersicht");
+    overview.columns = [
+      { header: "Klasse", key: "Klasse", width: 16 },
+      { header: "Größe", key: "Groesse", width: 12 },
+      { header: "Sortierung", key: "Sortierung", width: 28 },
+      { header: "Wunschgruppen farbig", key: "Farben", width: 24 }
+    ];
+    classData.forEach(item => {
+      overview.addRow({
+        Klasse: item.classLabel,
+        Groesse: item.size,
+        Sortierung: sortLabel,
+        Farben: colorContext.enabled ? "ja" : "nein"
+      });
+    });
+    overview.getRow(1).font = { bold: true };
+    overview.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
+    overview.views = [{ state: "frozen", ySplit: 1 }];
+
+    classData.forEach(item => {
+      const ws = wb.addWorksheet(item.classLabel.substring(0, 31));
+      ws.columns = [
+        { header: "Alte Klasse", key: "AlteKlasse", width: 16 },
+        { header: "Nachname", key: "Nachname", width: 24 },
+        { header: "Vorname", key: "Vorname", width: 22 },
+        { header: "Leistung", key: "Leistung", width: 12 },
+        { header: "Geschlecht", key: "Geschlecht", width: 14 }
+      ];
+
+      const header = ws.getRow(1);
+      header.font = { bold: true };
+      header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
+      ws.views = [{ state: "frozen", ySplit: 1 }];
+
+      if (item.students.length) {
+        item.students.forEach(student => {
+          const row = ws.addRow({
+            AlteKlasse: student.AlteKlasse,
+            Nachname: student.Nachname,
+            Vorname: student.Vorname,
+            Leistung: student.Leistung,
+            Geschlecht: student.Geschlecht
+          });
+
+          if (colorContext.enabled && student.WunschgruppenFarbe) {
+            const argb = hexToArgb(student.WunschgruppenFarbe);
+            row.eachCell(cell => {
+              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb } };
+            });
+          }
+        });
+      } else {
+        ws.addRow({ AlteKlasse: "", Nachname: "", Vorname: "", Leistung: "", Geschlecht: "" });
+      }
+    });
+
+    const buffer = await wb.xlsx.writeBuffer();
+    downloadBlob("klassenuebersicht_neue_klassen.xlsx", new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }));
+  }
+
+  function exportClassOverviewPdf() {
+    if (!currentResult) return;
+
+    const classData = getSortedClassExportData();
+    const sortLabel = getSortModeLabel(currentClassSortMode);
+    const useGroupColors = !!els.exportGroupColorsInput?.checked;
+
+    const pages = classData.map(item => {
+      const rows = item.students.map(student => {
+        const bg = useGroupColors && student.WunschgruppenFarbe ? student.WunschgruppenFarbe : "#ffffff";
+        return `
+          <tr style="background-color:${bg}; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
+            <td>${htmlEscape(student.AlteKlasse)}</td>
+            <td>${htmlEscape(student.Nachname)}</td>
+            <td>${htmlEscape(student.Vorname)}</td>
+            <td style="text-align:center">${htmlEscape(student.Leistung)}</td>
+            <td style="text-align:center">${htmlEscape(student.Geschlecht)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <section class="print-page">
+          <h1>${htmlEscape(item.classLabel)}</h1>
+          <div class="meta">Größe: ${item.size} · Sortierung: ${htmlEscape(sortLabel)}</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Alte Klasse</th>
+                <th>Nachname</th>
+                <th>Vorname</th>
+                <th>Leistung</th>
+                <th>Geschlecht</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows || '<tr><td colspan="5">&nbsp;</td></tr>'}
+            </tbody>
+          </table>
+        </section>
+      `;
+    }).join("");
+
+    const printHtml = `<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Klassenübersicht</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    color: #222;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-page { padding: 18mm 14mm; page-break-after: always; }
+  .print-page:last-child { page-break-after: auto; }
+  h1 { margin: 0 0 6mm; font-size: 20px; }
+  .meta { margin-bottom: 5mm; font-size: 12px; color: #555; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  th, td {
+    border: 1px solid #bbb;
+    padding: 6px 7px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  th { background-color: #efefef; text-align: left; }
+  @page { size: A4; margin: 12mm; }
+  @media print {
+    html, body { margin: 0; }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  }
+</style>
+</head>
+<body>
+${pages}
+<script>
+window.addEventListener("load", () => {
+  setTimeout(() => window.print(), 150);
+});
+<\/script>
+</body>
+</html>`;
+
+    const w = window.open("", "_blank");
+    if (!w) {
+      setStatus("Die Druckansicht konnte nicht geöffnet werden. Bitte Pop-ups für diese Seite erlauben.", "err");
+      return;
+    }
+    w.document.open();
+    w.document.write(printHtml);
+    w.document.close();
+  }
+
+  function exportResult() {
+    const rows = buildResultRows(currentResult, workbookData, currentResult.structures);
+    const summaryRows = buildSummaryRows(currentResult, workbookData);
+    const wishAnalysis = computeWishAnalysis(currentResult, workbookData, currentResult.structures);
+    const conflictAnalysis = computeConflictAnalysis(currentResult, workbookData, currentResult.structures);
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Ergebnis");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "Bericht");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(wishAnalysis.unmetStudentRows), "Wuensche_NichtErfuellt");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(wishAnalysis.noWishStudents), "Schueler_ohne_Wunsch");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(conflictAnalysis.forbiddenConflicts), "NichtZusammen");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(conflictAnalysis.togetherMisses), "SollZusammen");
+
+    XLSX.writeFile(wb, "klassenverteilung_ergebnis.xlsx");
+  }
+
+  function populateControls(config) {
+    const controls = [
+      ["classCountInput", config.classCount, "classCountOut"],
+      ["minClassSizeInput", config.minClassSize, "minClassSizeOut"],
+      ["maxClassSizeInput", config.maxClassSize, "maxClassSizeOut"],
+      ["minWishHardInput", config.minWishHard, "minWishHardOut"],
+      ["oldClassToleranceInput", config.oldClassTolerance, "oldClassToleranceOut"],
+      ["searchIterationsInput", config.searchIterations, "searchIterationsOut"],
+      ["weightGroupsInput", config.weightGroups, "weightGroupsOut"],
+      ["weightPerformanceInput", config.weightPerformance, "weightPerformanceOut"],
+      ["weightGenderInput", config.weightGender, "weightGenderOut"],
+      ["weightOldClassInput", config.weightOldClass, "weightOldClassOut"],
+      ["weightForbiddenInput", config.weightForbidden, "weightForbiddenOut"],
+      ["weightTogetherInput", config.weightTogether, "weightTogetherOut"],
+      ["weightAvInput", config.weightAv, "weightAvOut"],
+      ["weightSvInput", config.weightSv, "weightSvOut"]
+    ];
+
+    controls.forEach(([inputId, value, outId]) => {
+      els[inputId].value = value;
+      els[outId].textContent = value;
+      els[inputId].disabled = false;
+    });
+
+    els.performanceModeInput.value = sliderFromMode(config.performanceMode);
+    els.performanceModeInput.disabled = false;
+    els.performanceModeOut.textContent = config.performanceMode;
+
+    els.avModeInput.value = sliderFromMode(config.avMode);
+    els.avModeInput.disabled = false;
+    els.avModeOut.textContent = config.avMode;
+
+    els.svModeInput.value = sliderFromMode(config.svMode);
+    els.svModeInput.disabled = false;
+    els.svModeOut.textContent = config.svMode;
+
+    els.genderModeInput.value = sliderFromMode(config.genderMode);
+    els.genderModeInput.disabled = false;
+    els.genderModeOut.textContent = config.genderMode;
+  }
+
+  function syncConfigFromControls() {
+    if (!workbookData) return;
+    workbookData.config.classCount = toInt(els.classCountInput.value, workbookData.config.classCount);
+    workbookData.config.minClassSize = toInt(els.minClassSizeInput.value, workbookData.config.minClassSize);
+    workbookData.config.maxClassSize = toInt(els.maxClassSizeInput.value, workbookData.config.maxClassSize);
+    workbookData.config.minWishHard = Math.max(0, Math.min(4, toInt(els.minWishHardInput.value, workbookData.config.minWishHard)));
+    workbookData.config.performanceMode = modeFromSlider(els.performanceModeInput.value);
+    workbookData.config.avMode = modeFromSlider(els.avModeInput.value);
+    workbookData.config.svMode = modeFromSlider(els.svModeInput.value);
+    workbookData.config.genderMode = modeFromSlider(els.genderModeInput.value);
+    workbookData.config.oldClassTolerance = toInt(els.oldClassToleranceInput.value, workbookData.config.oldClassTolerance);
+    workbookData.config.searchIterations = toInt(els.searchIterationsInput.value, workbookData.config.searchIterations);
+    workbookData.config.weightGroups = toInt(els.weightGroupsInput.value, workbookData.config.weightGroups);
+    workbookData.config.weightPerformance = toInt(els.weightPerformanceInput.value, workbookData.config.weightPerformance);
+    workbookData.config.weightAv = toInt(els.weightAvInput.value, workbookData.config.weightAv);
+    workbookData.config.weightSv = toInt(els.weightSvInput.value, workbookData.config.weightSv);
+    workbookData.config.weightGender = toInt(els.weightGenderInput.value, workbookData.config.weightGender);
+    workbookData.config.weightOldClass = toInt(els.weightOldClassInput.value, workbookData.config.weightOldClass);
+    workbookData.config.weightForbidden = toInt(els.weightForbiddenInput.value, workbookData.config.weightForbidden);
+    workbookData.config.weightTogether = toInt(els.weightTogetherInput.value, workbookData.config.weightTogether);
+
+    els.classCountOut.textContent = workbookData.config.classCount;
+    els.minClassSizeOut.textContent = workbookData.config.minClassSize;
+    els.maxClassSizeOut.textContent = workbookData.config.maxClassSize;
+    els.minWishHardOut.textContent = workbookData.config.minWishHard;
+    els.performanceModeOut.textContent = workbookData.config.performanceMode;
+    els.avModeOut.textContent = workbookData.config.avMode;
+    els.svModeOut.textContent = workbookData.config.svMode;
+    els.genderModeOut.textContent = workbookData.config.genderMode;
+    els.oldClassToleranceOut.textContent = workbookData.config.oldClassTolerance;
+    els.searchIterationsOut.textContent = workbookData.config.searchIterations;
+    els.weightGroupsOut.textContent = workbookData.config.weightGroups;
+    els.weightPerformanceOut.textContent = workbookData.config.weightPerformance;
+    els.weightAvOut.textContent = workbookData.config.weightAv;
+    els.weightSvOut.textContent = workbookData.config.weightSv;
+    els.weightGenderOut.textContent = workbookData.config.weightGender;
+    els.weightOldClassOut.textContent = workbookData.config.weightOldClass;
+    els.weightForbiddenOut.textContent = workbookData.config.weightForbidden;
+    els.weightTogetherOut.textContent = workbookData.config.weightTogether;
+  }
+
+  function attachControlListeners() {
+    [
+      "classCountInput", "minClassSizeInput", "maxClassSizeInput", "minWishHardInput",
+      "performanceModeInput", "avModeInput", "svModeInput", "genderModeInput", "oldClassToleranceInput", "searchIterationsInput",
+      "weightGroupsInput", "weightPerformanceInput", "weightAvInput", "weightSvInput", "weightGenderInput", "weightOldClassInput", "weightForbiddenInput", "weightTogetherInput"
+    ].forEach(id => {
+      els[id].addEventListener("input", syncConfigFromControls);
+      els[id].addEventListener("change", syncConfigFromControls);
+    });
+  }
+
+  async function processSelectedWorkbookFile(file) {
+    clearLog();
+    resetProgress();
+    currentClassSortMode = els.classSortSelect.value || "oldClass_lastName";
+    resetResultArea();
+    els.saveStateBtn.disabled = true;
+
+    if (!file) {
+      setStatus("Bitte eine Datei auswählen.", "err");
+      return;
+    }
+
+    selectedWorkbookFile = file;
+
+    try {
+      setStatus("Datei wird geladen …");
+      log(`Lade Datei: ${file.name}`);
+      const loaded = await parseWorkbook(file);
+      const parsed = parseData(loaded.sheets);
+      const validated = validateData(parsed);
+      workbookData = validated;
+      applyAdvancedProfilesToWorkbookData();
+
+      populateControls(workbookData.config);
+      syncConfigFromControls();
+      els.classSortSelect.value = currentClassSortMode;
+
+      setStatus(
+        `Datei erfolgreich geladen: ${validated.students.length} Schüler, ${validated.inputGroups.length} erfasste Wunschgruppen, ${validated.groups.length} Optimierungsgruppen nach Zusammenführung, ${validated.forbiddenPairs.length} Verbots-Paare, ${(validated.togetherPairs || []).length} SollZusammen-Paare.`,
+        "ok"
+      );
+      validated.issues.forEach(issue => log(issue));
+      log(`Schüler: ${validated.students.length}`);
+      log(`Erfasste Wunschgruppen: ${validated.inputGroups.length}`);
+      log(`Optimierungsgruppen nach Zusammenführung: ${validated.groups.length}`);
+      log(`NichtZusammen-Paare: ${validated.forbiddenPairs.length}`);
+      log(`SollZusammen-Paare: ${(validated.togetherPairs || []).length}`);
+      if ((advancedPerformanceState.docs || []).length) {
+        log(`Leistungsübersichten aktiv: ${advancedPerformanceState.docs.length} Sheets, ${advancedPerformanceState.matchedRows || 0} zugeordnete Zeilen.`);
+      }
+      els.runBtn.disabled = false;
+      els.saveStateBtn.disabled = false;
+    } catch (err) {
+      workbookData = null;
+      selectedWorkbookFile = null;
+      els.runBtn.disabled = true;
+      els.saveStateBtn.disabled = true;
+      setStatus(`Fehler beim Laden: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    }
+  }
+
+  els.loadBtn.addEventListener("click", () => {
+    // Immer frische Dateiauswahl öffnen, damit auch dieselbe Datei erneut geladen werden kann.
+    els.fileInput.value = "";
+    els.fileInput.click();
+  });
+
+  els.fileInput.addEventListener("change", async () => {
+    const file = els.fileInput.files?.[0];
+    if (!file) return;
+
+    selectedWorkbookFile = file;
+    els.runBtn.disabled = false;
+    setStatus(`Datei ausgewählt: ${file.name}. Datei wird geladen …`);
+
+    try {
+      await processSelectedWorkbookFile(file);
+    } catch (err) {
+      workbookData = null;
+      setStatus(`Fehler beim Laden: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    } finally {
+      // Leeren, damit die Auswahl derselben Datei später erneut ein change-Event auslöst.
+      els.fileInput.value = "";
+    }
+  });
+
+  els.runBtn.addEventListener("click", async () => {
+    if (!workbookData && selectedWorkbookFile) {
+      await processSelectedWorkbookFile(selectedWorkbookFile);
+    }
+    if (!workbookData) {
+      setStatus("Bitte zuerst eine Eingabedatei laden.", "err");
+      return;
+    }
+
+    try {
+      syncConfigFromControls();
+      selectedStudents.clear();
+      expandedClasses.clear();
+      setStatus("Berechnung läuft …", "warn");
+      els.exportBtn.disabled = true;
+      els.runBtn.disabled = true;
+      updateProgress(0, null, null, "Initialisiere Suche …");
+      log("Starte Optimierung …");
+
+      const structures = buildStructures(workbookData);
+      currentResult = await optimizeAsync(workbookData, structures);
+
+      setStatus(`Berechnung abgeschlossen. Bester Score: ${currentResult.score}`, "ok");
+      updateProgress(1, currentResult.score, 0, "Berechnung abgeschlossen.");
+      log(`Optimierung abgeschlossen. Bester Score: ${currentResult.score}`);
+      renderAllResultViews();
+      els.exportBtn.disabled = false;
+      els.exportClassesExcelBtn.disabled = false;
+      els.exportClassesPdfBtn.disabled = false;
+      els.saveStateBtn.disabled = false;
+    } catch (err) {
+      currentResult = null;
+      setStatus(`Fehler bei der Berechnung: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    } finally {
+      els.runBtn.disabled = false;
+    }
+  });
+
+
+  els.performanceFilesInput.addEventListener("change", async () => {
+    const files = Array.from(els.performanceFilesInput.files || []);
+    if (!files.length) return;
+    try {
+      const allDocs = [];
+      for (const file of files) {
+        const docs = await parsePerformanceWorkbookFile(file);
+        allDocs.push(...docs);
+      }
+      advancedPerformanceState.docs = allDocs;
+      applyAdvancedProfilesToWorkbookData();
+      setStatus(`Leistungsübersichten geladen: ${allDocs.length} Sheets erkannt.`, "ok");
+      log(`Leistungsübersichten geladen: ${allDocs.length} Sheets.`);
+      if (currentResult) log("Aktuelle Verteilung wurde mit den neuen Leistungsdaten neu bewertet.");
+    } catch (err) {
+      setStatus(`Fehler beim Laden der Leistungsübersichten: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    } finally {
+      els.performanceFilesInput.value = "";
+    }
+  });
+
+  els.clearPerformanceFilesBtn.addEventListener("click", () => {
+    advancedPerformanceState = { docs: [], totalRows: 0, matchedRows: 0, unmatchedRows: [], classSummaries: [] };
+    applyAdvancedProfilesToWorkbookData();
+    setStatus("Leistungsübersichten entfernt.", "ok");
+    log("Leistungsübersichten entfernt.");
+  });
+
+  els.openStateBtn.addEventListener("click", () => {
+    els.stateFileInput.value = "";
+    els.stateFileInput.click();
+  });
+
+  els.stateFileInput.addEventListener("change", async () => {
+    const file = els.stateFileInput.files?.[0];
+    if (!file) return;
+
+    try {
+      clearLog();
+      resetProgress();
+      resetResultArea();
+      const text = await file.text();
+      const savedState = JSON.parse(text);
+      importSessionStateFromObject(savedState);
+    } catch (err) {
+      workbookData = null;
+      selectedWorkbookFile = null;
+      resetResultArea();
+      els.runBtn.disabled = true;
+      els.saveStateBtn.disabled = true;
+      setStatus(`Fehler beim Öffnen des gespeicherten Stands: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    } finally {
+      els.stateFileInput.value = "";
+    }
+  });
+
+  els.saveStateBtn.addEventListener("click", () => {
+    try {
+      syncConfigFromControls();
+      const savedState = serializeSessionState();
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      downloadTextFile(`klassenmischer_stand_${stamp}.json`, JSON.stringify(savedState, null, 2), "application/json");
+      log("Aktueller Stand exportiert.");
+      setStatus("Aktueller Stand wurde gespeichert.", "ok");
+    } catch (err) {
+      setStatus(`Fehler beim Speichern des aktuellen Stands: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    }
+  });
+
+  els.exportClassesExcelBtn.addEventListener("click", async () => {
+    if (!currentResult) return;
+    try {
+      await exportClassOverviewExcel();
+      log("Klassenübersicht als Excel exportiert: klassenuebersicht_neue_klassen.xlsx");
+      setStatus("Klassenübersicht als Excel exportiert.", "ok");
+    } catch (err) {
+      setStatus(`Fehler beim Excel-Export der Klassenübersicht: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    }
+  });
+
+  els.exportClassesPdfBtn.addEventListener("click", () => {
+    if (!currentResult) return;
+    try {
+      exportClassOverviewPdf();
+      log("Druckansicht für Klassenübersicht geöffnet.");
+      setStatus("Druckansicht für Klassenübersicht geöffnet.", "ok");
+    } catch (err) {
+      setStatus(`Fehler beim PDF-Export der Klassenübersicht: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    }
+  });
+
+  els.exportBtn.addEventListener("click", () => {
+    if (!workbookData || !currentResult) return;
+    try {
+      exportResult();
+      log("Ergebnis exportiert: klassenverteilung_ergebnis.xlsx");
+    } catch (err) {
+      setStatus(`Fehler beim Export: ${err.message}`, "err");
+      log(`FEHLER: ${err.stack || err.message}`);
+    }
+  });
+
+  els.clearSelectionBtn.addEventListener("click", clearSelection);
+  els.recalcAnalysisBtn.addEventListener("click", () => {
+    if (!currentResult) return;
+    const recomputed = computeStats(currentResult.studentAssignment, workbookData, currentResult.structures);
+    currentResult.classes = recomputed.classes;
+    currentResult.stats = recomputed.stats;
+    currentResult.score = scoreAssignment(currentResult.studentAssignment, workbookData, currentResult.structures);
+    renderAllResultViews();
+    setStatus(`Analyse aktualisiert. Aktueller Score: ${currentResult.score}`, "ok");
+  });
+
+  els.classSortSelect.addEventListener("change", () => {
+    currentClassSortMode = els.classSortSelect.value || "oldClass_lastName";
+    if (currentResult) renderClasses();
+  });
+
+
+  function activateTab(tabName) {
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll(".tab-panel").forEach(panel => {
+      panel.classList.toggle("active", panel.id === `panel-${tabName}`);
+    });
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+  });
+
+  activateTab("setup");
+
+  attachControlListeners();
+  applySliderTooltips();
+  resetProgress();
+  updateAdvancedSummaryUI();
+  setSelectionInfo();
+})();
+</script>
+</body>
+</html>
