@@ -3783,6 +3783,10 @@ function parseData(sheets) {
     return `FF${clean.padStart(6, "F").slice(0, 6).toUpperCase()}`;
   }
 
+  function xmlEscape(v) {
+    return htmlEscape(v);
+  }
+
   function buildWishGroupColorContext() {
     const palette = [
       "#FDE68A", "#BFDBFE", "#C7D2FE", "#BBF7D0", "#FBCFE8", "#FED7AA",
@@ -3873,6 +3877,76 @@ function parseData(sheets) {
     const colorContext = buildWishGroupColorContext();
     const sortLabel = getSortModeLabel(currentClassSortMode);
 
+    if (colorContext.enabled) {
+      const filename = "klassenuebersicht_neue_klassen_farbig.xls";
+      const colors = [...new Set(classData.flatMap(item =>
+        item.students.map(student => student.WunschgruppenFarbe).filter(Boolean)
+      ))];
+      const styleForColor = color => `wg_${String(color || "").replace("#", "").toUpperCase()}`;
+      const columns = ["Alte Klasse", "Nachname", "Vorname", "Leistungsschnitt", "Geschlecht", "Wunschgruppe"];
+      const cell = (value, styleId = "") => {
+        const styleAttr = styleId ? ` ss:StyleID="${styleId}"` : "";
+        return `<Cell${styleAttr}><Data ss:Type="String">${xmlEscape(value)}</Data></Cell>`;
+      };
+      const rowXml = (values, styleId = "") => `<Row>${values.map(value => cell(value, styleId)).join("")}</Row>`;
+      const worksheetXml = (name, rows) => `
+        <Worksheet ss:Name="${xmlEscape(name.substring(0, 31))}">
+          <Table>
+            ${rows.join("")}
+          </Table>
+        </Worksheet>
+      `;
+
+      const styles = [
+        '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/></Style>',
+        '<Style ss:ID="header"><Font ss:Bold="1"/><Interior ss:Color="#E5E7EB" ss:Pattern="Solid"/></Style>',
+        ...colors.map(color => `<Style ss:ID="${styleForColor(color)}"><Interior ss:Color="${xmlEscape(color)}" ss:Pattern="Solid"/></Style>`)
+      ].join("");
+
+      const overviewRows = [
+        rowXml(["Klasse", "Größe", "Sortierung", "Wunschgruppen farbig"], "header"),
+        ...classData.map(item => rowXml([item.classLabel, item.size, sortLabel, "ja"]))
+      ];
+
+      const worksheets = [
+        worksheetXml("Übersicht", overviewRows),
+        ...classData.map(item => {
+          const rows = [
+            rowXml(columns, "header"),
+            ...(item.students.length
+              ? item.students.map(student => rowXml([
+                  student.AlteKlasse,
+                  student.Nachname,
+                  student.Vorname,
+                  student.Leistungsschnitt,
+                  student.Geschlecht,
+                  student.Wunschgruppe || ""
+                ], student.WunschgruppenFarbe ? styleForColor(student.WunschgruppenFarbe) : ""))
+              : [rowXml(["", "", "", "", "", ""])])
+          ];
+          return worksheetXml(item.classLabel, rows);
+        })
+      ].join("");
+
+      const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:html="http://www.w3.org/TR/REC-html40">
+ <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">
+  <Author>Klassenmischer</Author>
+  <Created>${new Date().toISOString()}</Created>
+ </DocumentProperties>
+ <Styles>${styles}</Styles>
+ ${worksheets}
+</Workbook>`;
+
+      downloadBlob(filename, new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8" }));
+      return filename;
+    }
+
     if (!(window.XLSX && XLSX.utils && XLSX.writeFile)) {
       throw new Error("XLSX ist nicht geladen.");
     }
@@ -3908,9 +3982,9 @@ function parseData(sheets) {
               Nachname: student.Nachname,
               Vorname: student.Vorname,
               Leistungsschnitt: student.Leistungsschnitt,
-              Geschlecht: student.Geschlecht
+              Geschlecht: student.Geschlecht,
+              Wunschgruppe: student.Wunschgruppe || ""
             };
-            if (colorContext.enabled) row.Wunschgruppe = student.Wunschgruppe || "";
             return row;
           })
         : [{
@@ -3919,7 +3993,7 @@ function parseData(sheets) {
             Vorname: "",
             Leistungsschnitt: "",
             Geschlecht: "",
-            ...(colorContext.enabled ? { Wunschgruppe: "" } : {})
+            Wunschgruppe: ""
           }];
 
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -3929,12 +4003,14 @@ function parseData(sheets) {
         { wch: 22 },
         { wch: 16 },
         { wch: 14 },
-        ...(colorContext.enabled ? [{ wch: 18 }] : [])
+        { wch: 18 }
       ];
       XLSX.utils.book_append_sheet(wb, ws, item.classLabel.substring(0, 31));
     });
 
-    XLSX.writeFile(wb, "klassenuebersicht_neue_klassen.xlsx");
+    const filename = "klassenuebersicht_neue_klassen.xlsx";
+    XLSX.writeFile(wb, filename);
+    return filename;
   }
 
   function exportClassOverviewPdf() {
@@ -4380,8 +4456,8 @@ window.addEventListener("load", () => {
   els.exportClassesExcelBtn.addEventListener("click", async () => {
     if (!currentResult) return;
     try {
-      await exportClassOverviewExcel();
-      log("Klassenübersicht als Excel exportiert: klassenuebersicht_neue_klassen.xlsx");
+      const filename = await exportClassOverviewExcel();
+      log(`Klassenübersicht als Excel exportiert: ${filename}`);
       setStatus("Klassenübersicht als Excel exportiert.", "ok");
     } catch (err) {
       setStatus(`Fehler beim Excel-Export der Klassenübersicht: ${err.message}`, "err");
