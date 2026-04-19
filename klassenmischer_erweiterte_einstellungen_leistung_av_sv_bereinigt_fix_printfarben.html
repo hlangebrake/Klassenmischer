@@ -27,6 +27,13 @@
       --beh-b: #1976d2;
       --beh-c: #ef6c00;
       --beh-d: #b23a48;
+      --perf-1: #1b7837;
+      --perf-2: #5aae61;
+      --perf-3: #a6d96a;
+      --perf-4: #fdae61;
+      --perf-5: #f46d43;
+      --perf-6: #d73027;
+      --perf-7: #7f0000;
       --shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
     }
     * { box-sizing: border-box; }
@@ -287,6 +294,19 @@
       align-items: center;
       margin-bottom: 12px;
     }
+    .student-display-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      margin-bottom: 12px;
+    }
+    .student-display-options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
     .class-grid {
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     }
@@ -457,6 +477,13 @@
     .beh-b { background: var(--beh-b); }
     .beh-c { background: var(--beh-c); }
     .beh-d { background: var(--beh-d); }
+    .perf-1 { background: var(--perf-1); }
+    .perf-2 { background: var(--perf-2); }
+    .perf-3 { background: var(--perf-3); }
+    .perf-4 { background: var(--perf-4); }
+    .perf-5 { background: var(--perf-5); }
+    .perf-6 { background: var(--perf-6); }
+    .perf-7 { background: var(--perf-7); }
     .size-bar-fill {
       height: 100%;
       background: linear-gradient(90deg, #4a87f7, #93b8ff);
@@ -574,6 +601,14 @@
           <div class="control">
             <label><span>Suchiterationen</span><span id="searchIterationsOut">–</span></label>
             <input id="searchIterationsInput" type="range" min="1000" max="50000" step="1000" disabled />
+          </div>
+          <div class="control">
+            <label><span>Suchmodus</span><span id="searchModeOut">–</span></label>
+            <select id="searchModeInput" disabled>
+              <option value="optimiert">optimiert</option>
+              <option value="detailliert">detailliert</option>
+            </select>
+            <div class="hint">Detailliert sucht breiter und bricht später ab.</div>
           </div>
         </div>
       </div>
@@ -705,6 +740,17 @@
       <button id="clearSelectionBtn" class="secondary" disabled>Auswahl aufheben</button>
       <button id="recalcAnalysisBtn" class="secondary" disabled>Analyse neu berechnen</button>
     </div>
+    <div class="student-display-options small">
+      <b>Schülerdaten:</b>
+      <label><input id="showStudentNameInput" type="checkbox" checked /> Name</label>
+      <label><input id="showStudentLastInitialInput" type="checkbox" /> Nachname Kurz</label>
+      <label><input id="showStudentLastNameInput" type="checkbox" checked /> Nachname Lang</label>
+      <label><input id="showStudentClassInput" type="checkbox" checked /> Klasse</label>
+      <label><input id="showStudentPerformanceInput" type="checkbox" checked /> Leistungsschnitt</label>
+      <label><input id="showStudentGenderInput" type="checkbox" checked /> Geschlecht</label>
+      <label><input id="showStudentAvInput" type="checkbox" /> AV</label>
+      <label><input id="showStudentSvInput" type="checkbox" /> SV</label>
+    </div>
     <div class="small" style="margin-bottom:12px;">
       Mehrere Schüler per Klick auswählen und einen ausgewählten Schüler auf eine andere Klasse ziehen.
       Beim Ablegen werden alle ausgewählten Schüler gemeinsam verschoben und die Analyse aktualisiert.
@@ -747,9 +793,13 @@
         <h3>Leistungsverteilung</h3>
         <div id="performanceBars" class="bar-grid"></div>
         <div class="legend">
-          <span><span class="dot" style="background:var(--plus)"></span>1 bis 2</span>
-          <span><span class="dot" style="background:var(--zero)"></span>2 bis 3</span>
-          <span><span class="dot" style="background:var(--minus)"></span>3 bis 4</span>
+          <span><span class="dot" style="background:var(--perf-1)"></span>1 bis 1.5</span>
+          <span><span class="dot" style="background:var(--perf-2)"></span>1.5 bis 2</span>
+          <span><span class="dot" style="background:var(--perf-3)"></span>2 bis 2.5</span>
+          <span><span class="dot" style="background:var(--perf-4)"></span>2.5 bis 3</span>
+          <span><span class="dot" style="background:var(--perf-5)"></span>3 bis 3.5</span>
+          <span><span class="dot" style="background:var(--perf-6)"></span>3.5 bis 4</span>
+          <span><span class="dot" style="background:var(--perf-7)"></span>4 oder schlechter</span>
         </div>
       </div>
       <div class="analysis-block">
@@ -827,6 +877,14 @@
     exportClassesExcelBtn: document.getElementById("exportClassesExcelBtn"),
     exportClassesPdfBtn: document.getElementById("exportClassesPdfBtn"),
     exportGroupColorsInput: document.getElementById("exportGroupColorsInput"),
+    showStudentNameInput: document.getElementById("showStudentNameInput"),
+    showStudentLastInitialInput: document.getElementById("showStudentLastInitialInput"),
+    showStudentLastNameInput: document.getElementById("showStudentLastNameInput"),
+    showStudentClassInput: document.getElementById("showStudentClassInput"),
+    showStudentPerformanceInput: document.getElementById("showStudentPerformanceInput"),
+    showStudentGenderInput: document.getElementById("showStudentGenderInput"),
+    showStudentAvInput: document.getElementById("showStudentAvInput"),
+    showStudentSvInput: document.getElementById("showStudentSvInput"),
     selectionInfo: document.getElementById("selectionInfo"),
     analysisKpis: document.getElementById("analysisKpis"),
     unmetWishTable: document.getElementById("unmetWishTable"),
@@ -847,6 +905,7 @@
     genderModeInput: document.getElementById("genderModeInput"),
     oldClassToleranceInput: document.getElementById("oldClassToleranceInput"),
     searchIterationsInput: document.getElementById("searchIterationsInput"),
+    searchModeInput: document.getElementById("searchModeInput"),
     weightGroupsInput: document.getElementById("weightGroupsInput"),
     weightPerformanceInput: document.getElementById("weightPerformanceInput"),
     weightGenderInput: document.getElementById("weightGenderInput"),
@@ -865,6 +924,7 @@
     genderModeOut: document.getElementById("genderModeOut"),
     oldClassToleranceOut: document.getElementById("oldClassToleranceOut"),
     searchIterationsOut: document.getElementById("searchIterationsOut"),
+    searchModeOut: document.getElementById("searchModeOut"),
     weightGroupsOut: document.getElementById("weightGroupsOut"),
     weightPerformanceOut: document.getElementById("weightPerformanceOut"),
     weightGenderOut: document.getElementById("weightGenderOut"),
@@ -1023,6 +1083,7 @@
       genderModeInput: "Legt fest, ob die neuen Klassen beim Geschlecht eher gemischt (heterogen) oder eher ähnlich zusammengesetzt (homogen) sein sollen.",
       oldClassToleranceInput: "Bestimmt, wie stark die Verteilung der alten Klassen auf die neuen Klassen voneinander abweichen darf.",
       searchIterationsInput: "Steuert das Suchbudget des Algorithmus. Höhere Werte können bessere Lösungen liefern, brauchen aber mehr Zeit.",
+      searchModeInput: "Optimiert nutzt den schnellen Standard. Detailliert sucht breiter, prüft mehr Varianten und bricht später ab.",
       weightGroupsInput: "0 ignoriert weiche Wunschgruppen. Bei aktiver harter Mindestzahl erfüllter Wünsche wird diese weiche Regel bewusst feiner und schwächer behandelt, damit Gruppen stärker auseinandergezogen werden können.",
       weightPerformanceInput: "0 ignoriert die Leistungsverteilung. 100 behandelt den gewählten Leistungsmodus nahezu wie eine harte Regel.",
       weightGenderInput: "0 ignoriert die Geschlechterverteilung. 100 behandelt den gewählten Geschlechtsmodus nahezu wie eine harte Regel.",
@@ -1122,12 +1183,36 @@
     return "0";
   }
 
-  function performanceRangeKey(score) {
+  const PERFORMANCE_CATEGORY_KEYS = ["1-1.5", "1.5-2", "2-2.5", "2.5-3", "3-3.5", "3.5-4", "4+"];
+  const PERFORMANCE_CATEGORY_LABELS = {
+    "1-1.5": "1-1.5",
+    "1.5-2": "1.5-2",
+    "2-2.5": "2-2.5",
+    "2.5-3": "2.5-3",
+    "3-3.5": "3-3.5",
+    "3.5-4": "3.5-4",
+    "4+": "4+"
+  };
+  const PERFORMANCE_CATEGORY_CLASSES = ["perf-1", "perf-2", "perf-3", "perf-4", "perf-5", "perf-6", "perf-7"];
+
+  function emptyPerformanceCategoryCounts() {
+    return Object.fromEntries(PERFORMANCE_CATEGORY_KEYS.map(key => [key, 0]));
+  }
+
+  function performanceCategoryCountsText(counts) {
+    return PERFORMANCE_CATEGORY_KEYS.map(key => counts?.[key] || 0).join("/");
+  }
+
+  function performanceCategoryKey(score) {
     const x = Number(score);
     if (!Number.isFinite(x)) return null;
-    if (x < 2) return "1-2";
-    if (x < 3) return "2-3";
-    return "3-4";
+    if (x < 1.5) return "1-1.5";
+    if (x < 2) return "1.5-2";
+    if (x < 2.5) return "2-2.5";
+    if (x < 3) return "2.5-3";
+    if (x < 3.5) return "3-3.5";
+    if (x < 4) return "3.5-4";
+    return "4+";
   }
 
   function behaviorLetterKey(score) {
@@ -1137,6 +1222,10 @@
     if (x === 3) return "c";
     if (x === 4) return "d";
     return null;
+  }
+
+  function behaviorScoreToLetter(score) {
+    return behaviorLetterKey(score) || "";
   }
 
   function normalizeFullName(v) {
@@ -1473,7 +1562,7 @@
       inputGroups,
       forbiddenPairs: (serialized.forbiddenPairs || []).map(pair => [...pair]),
       togetherPairs: (serialized.togetherPairs || []).map(pair => [...pair]),
-      config: { weightForbidden: 100, weightTogether: 50, ...serialized.config }
+      config: { weightForbidden: 100, weightTogether: 50, searchMode: "optimiert", ...serialized.config }
     });
   }
 
@@ -1576,6 +1665,7 @@
 
     applyAdvancedProfilesToWorkbookData();
     currentResult = rebuildResultFromSavedState(savedState);
+    if (currentResult && !(savedState.ui?.expandedClasses || []).length) expandAllClasses();
 
     if (els.runBtn) els.runBtn.disabled = false;
     if (els.saveStateBtn) els.saveStateBtn.disabled = false;
@@ -1785,7 +1875,8 @@ function parseData(sheets) {
       weightOldClass: toInt(params.GewichtAlteKlassen, 6),
       weightForbidden: toInt(params.GewichtNichtZusammen ?? params.GewichtVerbotenePaare ?? params.GewichtNichtZusammenPaare, 100),
       weightTogether: toInt(params.GewichtSollZusammen ?? params.GewichtZusammen ?? params.GewichtSollZusammenPaare, 50),
-      searchIterations: toInt(params.SuchIterationen, 15000)
+      searchIterations: toInt(params.SuchIterationen, 15000),
+      searchMode: normalizeText(params.Suchmodus ?? params.SuchModus ?? "optimiert").toLowerCase()
     };
 
     if (!["ausgeglichen", "heterogen", "homogen"].includes(config.performanceMode)) {
@@ -1799,6 +1890,9 @@ function parseData(sheets) {
     }
     if (!["ausgeglichen", "heterogen", "homogen"].includes(config.genderMode)) {
       throw new Error(`Ungültiger Geschlechtermodus: ${config.genderMode}`);
+    }
+    if (!["optimiert", "detailliert"].includes(config.searchMode)) {
+      throw new Error(`Ungültiger Suchmodus: ${config.searchMode}`);
     }
     if (config.classCount <= 0) throw new Error("AnzahlNeueKlassen muss > 0 sein");
 
@@ -1913,7 +2007,7 @@ function parseData(sheets) {
 
     const oldClasses = [...new Set(data.students.map(s => s.oldClass))].sort();
     const totalByOldClass = Object.fromEntries(oldClasses.map(c => [c, 0]));
-    const totalByPerformanceRange = { "1-2": 0, "2-3": 0, "3-4": 0 };
+    const totalByPerformanceCategory = emptyPerformanceCategoryCounts();
     const totalByGender = { m: 0, w: 0 };
 
     const performanceValues = [];
@@ -1925,8 +2019,8 @@ function parseData(sheets) {
       totalByGender[s.gender]++;
       if (Number.isFinite(s.performanceScore)) {
         performanceValues.push(s.performanceScore);
-        const rangeKey = performanceRangeKey(s.performanceScore);
-        if (rangeKey) totalByPerformanceRange[rangeKey]++;
+        const categoryKey = performanceCategoryKey(s.performanceScore);
+        if (categoryKey) totalByPerformanceCategory[categoryKey]++;
       }
       if (Number.isFinite(s.avScore)) avValues.push(s.avScore);
       if (Number.isFinite(s.svScore)) svValues.push(s.svScore);
@@ -1958,7 +2052,9 @@ function parseData(sheets) {
       idealClassSize,
       targetClassSizes,
       targetOldClassPerClass,
-      totalByPerformanceRange,
+      targetPerformanceCategoryPerClass: Object.fromEntries(
+        PERFORMANCE_CATEGORY_KEYS.map(key => [key, totalByPerformanceCategory[key] / data.config.classCount])
+      ),
       targetGenderPerClass,
       performanceMean: meanOf(performanceValues),
       performanceSpread: averageAbsDiff(performanceValues),
@@ -2058,7 +2154,7 @@ function parseData(sheets) {
     const classes = buildClassesFromStudentAssignment(studentAssignment, data, structures);
     const stats = classes.map(cls => {
       const byOldClass = Object.fromEntries(structures.oldClasses.map(c => [c, 0]));
-      const byPerformanceRange = { "1-2": 0, "2-3": 0, "3-4": 0 };
+      const byPerformanceCategory = emptyPerformanceCategoryCounts();
       const byGender = { m: 0, w: 0 };
       const byAv = { a: 0, b: 0, c: 0, d: 0 };
       const bySv = { a: 0, b: 0, c: 0, d: 0 };
@@ -2072,8 +2168,8 @@ function parseData(sheets) {
         byGender[s.gender]++;
         if (Number.isFinite(s.performanceScore)) {
           performanceValues.push(s.performanceScore);
-          const rangeKey = performanceRangeKey(s.performanceScore);
-          if (rangeKey) byPerformanceRange[rangeKey]++;
+          const categoryKey = performanceCategoryKey(s.performanceScore);
+          if (categoryKey) byPerformanceCategory[categoryKey]++;
         }
         if (Number.isFinite(s.avScore)) {
           avValues.push(s.avScore);
@@ -2090,7 +2186,7 @@ function parseData(sheets) {
         size: cls.size,
         members: cls.members,
         byOldClass,
-        byPerformanceRange,
+        byPerformanceCategory,
         byGender,
         byAv,
         bySv,
@@ -2269,7 +2365,7 @@ function parseData(sheets) {
         if (!m) continue;
 
         if (data.config.performanceMode === "homogen" && Number.isFinite(s.performanceScore) && Number.isFinite(m.performanceScore)) {
-          perfPenalty += Math.abs(s.performanceScore - m.performanceScore);
+          perfPenalty += performanceCategoryKey(s.performanceScore) === performanceCategoryKey(m.performanceScore) ? 0 : 1;
         }
         if (data.config.genderMode === "homogen" && s.gender !== m.gender) genderPenalty++;
       }
@@ -2386,19 +2482,28 @@ function parseData(sheets) {
       }
     }
 
-    // Leistungsmodus: nutzt den dezimalen Leistungsschnitt bzw. den aus +/0/- abgeleiteten Ersatzwert.
+    // Leistungsmodus: verteilt feinere Leistungsschnitt-Kategorien ähnlich dem früheren +/0/--Modell.
     if (structures.hasPerformanceData && sliderPenalty(data.config.weightPerformance, 1000) > 0) {
       for (const st of stats) {
         if (!st.performanceValues.length) continue;
 
         if (data.config.performanceMode === "ausgeglichen") {
-          const perfDeviation = Math.pow(st.performanceMean - structures.performanceMean, 2);
-          score += sliderPenalty(data.config.weightPerformance, 1800000) * perfDeviation;
-        } else if (data.config.performanceMode === "heterogen") {
-          const shortfall = Math.max(0, structures.performanceSpread - st.performanceSpread);
-          score += sliderPenalty(data.config.weightPerformance, 2600000) * Math.pow(shortfall, 2);
-        } else if (data.config.performanceMode === "homogen") {
-          score += sliderPenalty(data.config.weightPerformance, 4200000) * Math.pow(st.performanceSpread, 2);
+          const perfDeviation = PERFORMANCE_CATEGORY_KEYS.reduce((sum, key) => {
+            return sum + Math.pow(st.byPerformanceCategory[key] - structures.targetPerformanceCategoryPerClass[key], 2);
+          }, 0);
+          score += sliderPenalty(data.config.weightPerformance, 700000) * perfDeviation;
+        } else {
+          const totalPairs = choose2(st.performanceValues.length);
+          const samePairs = PERFORMANCE_CATEGORY_KEYS.reduce((sum, key) => {
+            return sum + choose2(st.byPerformanceCategory[key]);
+          }, 0);
+          const mixedPairs = totalPairs - samePairs;
+
+          if (data.config.performanceMode === "heterogen") {
+            score += normalizedPairPenalty(samePairs, totalPairs, data.config.weightPerformance, 1500000);
+          } else if (data.config.performanceMode === "homogen") {
+            score += normalizedPairPenalty(mixedPairs, totalPairs, data.config.weightPerformance, 4000000);
+          }
         }
       }
     }
@@ -2820,11 +2925,22 @@ function parseData(sheets) {
   async function optimizeAsync(data, structures) {
     const units = buildUnits(data);
 
+    const detailedSearch = data.config.searchMode === "detailliert";
     const budget = Math.max(1000, data.config.searchIterations || 12000);
-    const restartCount = Math.max(1, Math.min(4, Math.round(budget / 5000)));
-    const maxPasses = Math.max(5, Math.min(16, Math.round(budget / 1400)));
-    const maxUnitsPerPass = Math.max(20, Math.min(units.length, Math.round(budget / 260)));
-    const maxSwapChecks = Math.max(30, Math.min(140, Math.round(budget / 140)));
+    const effectiveBudget = detailedSearch ? Math.round(budget * 1.8) : budget;
+    const restartCount = detailedSearch
+      ? Math.max(2, Math.min(8, Math.round(effectiveBudget / 4200)))
+      : Math.max(1, Math.min(4, Math.round(budget / 5000)));
+    const maxPasses = detailedSearch
+      ? Math.max(8, Math.min(28, Math.round(effectiveBudget / 1000)))
+      : Math.max(5, Math.min(16, Math.round(budget / 1400)));
+    const maxUnitsPerPass = detailedSearch
+      ? Math.max(30, Math.min(units.length, Math.round(effectiveBudget / 170)))
+      : Math.max(20, Math.min(units.length, Math.round(budget / 260)));
+    const maxSwapChecks = detailedSearch
+      ? Math.max(60, Math.min(320, Math.round(effectiveBudget / 90)))
+      : Math.max(30, Math.min(140, Math.round(budget / 140)));
+    const noImproveLimit = detailedSearch ? 5 : 2;
 
     let bestOverall = null;
     const startTime = performance.now();
@@ -2900,7 +3016,7 @@ function parseData(sheets) {
           const progress = completedSteps / totalSteps;
           const elapsedSeconds = (performance.now() - startTime) / 1000;
           const eta = progress > 0 ? (elapsedSeconds / progress) - elapsedSeconds : null;
-          updateProgress(progress, bestOverall.score, eta, `Optimierung: Neustart ${restart + 1}/${restartCount}, Durchgang ${pass + 1}/${maxPasses} – Verschieben (harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0})`);
+          updateProgress(progress, bestOverall.score, eta, `Optimierung (${data.config.searchMode || "optimiert"}): Neustart ${restart + 1}/${restartCount}, Durchgang ${pass + 1}/${maxPasses} – Verschieben (harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0})`);
           await sleepFrame();
         }
 
@@ -2945,7 +3061,7 @@ function parseData(sheets) {
           const progress = completedSteps / totalSteps;
           const elapsedSeconds = (performance.now() - startTime) / 1000;
           const eta = progress > 0 ? (elapsedSeconds / progress) - elapsedSeconds : null;
-          updateProgress(progress, bestOverall.score, eta, `Optimierung: Neustart ${restart + 1}/${restartCount}, Durchgang ${pass + 1}/${maxPasses} – Tauschen (harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0})`);
+          updateProgress(progress, bestOverall.score, eta, `Optimierung (${data.config.searchMode || "optimiert"}): Neustart ${restart + 1}/${restartCount}, Durchgang ${pass + 1}/${maxPasses} – Tauschen (harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0})`);
           if (pass % 2 === 1 || pass === maxPasses - 1) {
             log(`Neustart ${restart + 1}/${restartCount}, Durchgang ${pass + 1}/${maxPasses}, bester Score: ${bestOverall.score}, harte Wunsch-Lücken: ${bestOverall.objective?.hardWish?.totalShortfall || 0}, NichtZusammen-Konflikte: ${countForbiddenConflictsInUnitAssignment(bestOverall.unitClass, bestOverall.unitsView, structures)}`);
           }
@@ -2956,7 +3072,7 @@ function parseData(sheets) {
           noImprovePasses = 0;
         } else {
           noImprovePasses++;
-          if (noImprovePasses >= 2) break;
+          if (noImprovePasses >= noImproveLimit) break;
         }
       }
     }
@@ -2999,9 +3115,13 @@ function parseData(sheets) {
     return result.stats.map((st, idx) => ({
       NeueKlasse: getClassLabel(idx, result.structures),
       Groesse: st.size,
-      Leistung_1_bis_2: st.byPerformanceRange["1-2"],
-      Leistung_2_bis_3: st.byPerformanceRange["2-3"],
-      Leistung_3_bis_4: st.byPerformanceRange["3-4"],
+      Leistung_1_bis_1_5: st.byPerformanceCategory["1-1.5"],
+      Leistung_1_5_bis_2: st.byPerformanceCategory["1.5-2"],
+      Leistung_2_bis_2_5: st.byPerformanceCategory["2-2.5"],
+      Leistung_2_5_bis_3: st.byPerformanceCategory["2.5-3"],
+      Leistung_3_bis_3_5: st.byPerformanceCategory["3-3.5"],
+      Leistung_3_5_bis_4: st.byPerformanceCategory["3.5-4"],
+      Leistung_4_oder_schlechter: st.byPerformanceCategory["4+"],
       LeistungMittelwert: Number.isFinite(st.performanceMean) ? Number(st.performanceMean.toFixed(2)) : "",
       Maennlich: st.byGender.m,
       Weiblich: st.byGender.w
@@ -3300,7 +3420,7 @@ function parseData(sheets) {
         wuensche: `${wishRate}%`,
         konflikte: conflictAnalysis.forbiddenConflicts.filter(x => x.className === getClassLabel(idx, result.structures)).length +
           conflictAnalysis.togetherMisses.filter(x => String(x.className).includes(getClassLabel(idx, result.structures))).length,
-        leistungsbereiche: `${st.byPerformanceRange["1-2"]}/${st.byPerformanceRange["2-3"]}/${st.byPerformanceRange["3-4"]}`,
+        leistungsbereiche: performanceCategoryCountsText(st.byPerformanceCategory),
         leistungsschnitt: Number.isFinite(st.performanceMean) ? st.performanceMean.toFixed(2) : "–",
         geschlecht: `${st.byGender.m}/${st.byGender.w}`,
         alteklassen: deviation.toFixed(1)
@@ -3314,7 +3434,7 @@ function parseData(sheets) {
         { key: "groesse", label: "Größe" },
         { key: "wuensche", label: "Wunscherfüllung" },
         { key: "konflikte", label: "Konflikte" },
-        { key: "leistungsbereiche", label: "1-2 / 2-3 / 3-4" },
+        { key: "leistungsbereiche", label: "Leistungskategorien" },
         { key: "leistungsschnitt", label: "Ø Leistung" },
         { key: "geschlecht", label: "m / w" },
         { key: "alteklassen", label: "Abweichung alte Klassen" }
@@ -3351,11 +3471,9 @@ function parseData(sheets) {
       <div class="bar-row">
         <div>${getClassLabel(idx, currentResult?.structures || result.structures)}</div>
         <div class="stack-bar">
-          <div class="seg plus" style="width:${percent(st.byPerformanceRange["1-2"], st.size)}%"></div>
-          <div class="seg zero" style="width:${percent(st.byPerformanceRange["2-3"], st.size)}%"></div>
-          <div class="seg minus" style="width:${percent(st.byPerformanceRange["3-4"], st.size)}%"></div>
+          ${PERFORMANCE_CATEGORY_KEYS.map((key, catIdx) => `<div class="seg ${PERFORMANCE_CATEGORY_CLASSES[catIdx]}" style="width:${percent(st.byPerformanceCategory[key], st.size)}%"></div>`).join("")}
         </div>
-        <div>${st.byPerformanceRange["1-2"]}/${st.byPerformanceRange["2-3"]}/${st.byPerformanceRange["3-4"]}</div>
+        <div>${performanceCategoryCountsText(st.byPerformanceCategory)}</div>
       </div>
     `).join("");
 
@@ -3446,6 +3564,47 @@ function parseData(sheets) {
     });
   }
 
+  function expandAllClasses() {
+    expandedClasses.clear();
+    if (!currentResult?.classes) return;
+    currentResult.classes.forEach((_, idx) => expandedClasses.add(idx));
+  }
+
+  function getStudentDisplayOptions() {
+    return {
+      name: !!els.showStudentNameInput?.checked,
+      lastInitial: !!els.showStudentLastInitialInput?.checked,
+      lastName: !!els.showStudentLastNameInput?.checked,
+      oldClass: !!els.showStudentClassInput?.checked,
+      performance: !!els.showStudentPerformanceInput?.checked,
+      gender: !!els.showStudentGenderInput?.checked,
+      av: !!els.showStudentAvInput?.checked,
+      sv: !!els.showStudentSvInput?.checked
+    };
+  }
+
+  function renderStudentChipContent(s, options, nameClass) {
+    const firstLineParts = [];
+    if (options.oldClass) firstLineParts.push(`<span class="sub ${nameClass}">${htmlEscape(s.oldClass)}</span>`);
+    if (options.name) {
+      const shortLastName = options.lastInitial && s.lastName ? ` ${htmlEscape(s.lastName.charAt(0))}.` : "";
+      firstLineParts.push(`<b class="${nameClass}">${htmlEscape(s.firstName)}${shortLastName}</b>`);
+    }
+
+    const lines = [];
+    if (firstLineParts.length) lines.push(`<div>${firstLineParts.join(" ")}</div>`);
+    if (options.lastName) lines.push(`<div class="sub ${nameClass}" style="margin-top:1px;">${htmlEscape(s.lastName)}</div>`);
+
+    const meta = [];
+    if (options.performance) meta.push(Number.isFinite(s.performanceScore) ? s.performanceScore.toFixed(2) : s.level);
+    if (options.gender) meta.push(s.gender);
+    if (options.av) meta.push(`AV ${behaviorScoreToLetter(s.avScore) || "–"}`);
+    if (options.sv) meta.push(`SV ${behaviorScoreToLetter(s.svScore) || "–"}`);
+    if (meta.length) lines.push(`<div class="sub" style="margin-top:4px;">${meta.map(htmlEscape).join(" · ")}</div>`);
+
+    return lines.join("") || '<div class="sub">Keine Daten ausgewählt</div>';
+  }
+
   function moveStudentsToClass(studentIds, targetClass) {
     if (!currentResult) return;
 
@@ -3467,6 +3626,9 @@ function parseData(sheets) {
     currentResult.classes = recomputed.classes;
     currentResult.stats = recomputed.stats;
     currentResult.score = scoreAssignment(currentResult.studentAssignment, workbookData, currentResult.structures);
+    currentResult.classes.forEach((_, idx) => {
+      if (!expandedClasses.has(idx)) expandedClasses.add(idx);
+    });
 
     log(`Manuelle Verschiebung: ${moved} Schüler nach ${getClassLabel(targetClass, currentResult.structures)}. Neuer Score: ${currentResult.score}`);
     if (forbiddenConflicts > 0) {
@@ -3493,6 +3655,7 @@ function parseData(sheets) {
 
       const sortedMembers = sortStudentIds(cls.members, currentResult.structures, currentClassSortMode);
       const colorContext = buildWishGroupColorContext();
+      const displayOptions = getStudentDisplayOptions();
       const studentChips = sortedMembers.map(sid => {
         const s = currentResult.structures.studentById.get(sid);
         const selected = selectedStudents.has(sid) ? " selected" : "";
@@ -3502,9 +3665,7 @@ function parseData(sheets) {
         const nameClass = hasAnyWish && !colorContext.studentHasFulfilledWish[sid] ? "name-unfulfilled" : "";
         return `
           <div class="student-chip${selected}${hasGroupColor}" draggable="true" data-student-id="${sid}" style="background:${fill};">
-            <div><b class="${nameClass}">${s.firstName}</b></div>
-            <div class="sub ${nameClass}" style="margin-top:1px;">${s.lastName}</div>
-            <div class="sub" style="margin-top:4px;">${s.oldClass} · ${Number.isFinite(s.performanceScore) ? s.performanceScore.toFixed(2) : s.level} · ${s.gender}</div>
+            ${renderStudentChipContent(s, displayOptions, nameClass)}
           </div>
         `;
       }).join("");
@@ -3522,7 +3683,7 @@ function parseData(sheets) {
           </div>
 
           <div>
-            <span class="pill">Leistung 1-2 / 2-3 / 3-4 : ${st.byPerformanceRange["1-2"]} / ${st.byPerformanceRange["2-3"]} / ${st.byPerformanceRange["3-4"]}</span>
+            <span class="pill">Leistungskategorien : ${performanceCategoryCountsText(st.byPerformanceCategory)}</span>
             <span class="pill">Ø Leistung : ${Number.isFinite(st.performanceMean) ? st.performanceMean.toFixed(2) : "–"}</span>
             <span class="pill">m / w : ${st.byGender.m} / ${st.byGender.w}</span>
           </div>
@@ -3712,74 +3873,68 @@ function parseData(sheets) {
     const colorContext = buildWishGroupColorContext();
     const sortLabel = getSortModeLabel(currentClassSortMode);
 
-    if (!(window.ExcelJS && window.ExcelJS.Workbook)) {
-      throw new Error("ExcelJS ist nicht geladen.");
+    if (!(window.XLSX && XLSX.utils && XLSX.writeFile)) {
+      throw new Error("XLSX ist nicht geladen.");
     }
 
-    const wb = new ExcelJS.Workbook();
-    wb.creator = "Klassenmischer";
-    wb.created = new Date();
+    const wb = XLSX.utils.book_new();
+    wb.Props = {
+      Title: "Klassenübersicht",
+      Subject: "Neue Klassen",
+      Author: "Klassenmischer",
+      CreatedDate: new Date()
+    };
 
-    const overview = wb.addWorksheet("Übersicht");
-    overview.columns = [
-      { header: "Klasse", key: "Klasse", width: 16 },
-      { header: "Größe", key: "Groesse", width: 12 },
-      { header: "Sortierung", key: "Sortierung", width: 28 },
-      { header: "Wunschgruppen farbig", key: "Farben", width: 24 }
-    ];
-    classData.forEach(item => {
-      overview.addRow({
-        Klasse: item.classLabel,
-        Groesse: item.size,
-        Sortierung: sortLabel,
-        Farben: colorContext.enabled ? "ja" : "nein"
-      });
-    });
-    overview.getRow(1).font = { bold: true };
-    overview.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
-    overview.views = [{ state: "frozen", ySplit: 1 }];
-
-    classData.forEach(item => {
-      const ws = wb.addWorksheet(item.classLabel.substring(0, 31));
-      ws.columns = [
-        { header: "Alte Klasse", key: "AlteKlasse", width: 16 },
-        { header: "Nachname", key: "Nachname", width: 24 },
-        { header: "Vorname", key: "Vorname", width: 22 },
-        { header: "Leistungsschnitt", key: "Leistungsschnitt", width: 16 },
-        { header: "Geschlecht", key: "Geschlecht", width: 14 }
-      ];
-
-      const header = ws.getRow(1);
-      header.font = { bold: true };
-      header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
-      ws.views = [{ state: "frozen", ySplit: 1 }];
-
-      if (item.students.length) {
-        item.students.forEach(student => {
-          const row = ws.addRow({
-            AlteKlasse: student.AlteKlasse,
-            Nachname: student.Nachname,
-            Vorname: student.Vorname,
-            Leistungsschnitt: student.Leistungsschnitt,
-            Geschlecht: student.Geschlecht
-          });
-
-          if (colorContext.enabled && student.WunschgruppenFarbe) {
-            const argb = hexToArgb(student.WunschgruppenFarbe);
-            row.eachCell(cell => {
-              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb } };
-            });
-          }
-        });
-      } else {
-        ws.addRow({ AlteKlasse: "", Nachname: "", Vorname: "", Leistungsschnitt: "", Geschlecht: "" });
-      }
-    });
-
-    const buffer = await wb.xlsx.writeBuffer();
-    downloadBlob("klassenuebersicht_neue_klassen.xlsx", new Blob([buffer], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    const overviewRows = classData.map(item => ({
+      Klasse: item.classLabel,
+      Groesse: item.size,
+      Sortierung: sortLabel,
+      WunschgruppenMarkierung: colorContext.enabled ? "ja" : "nein"
     }));
+    const overviewSheet = XLSX.utils.json_to_sheet(overviewRows.length ? overviewRows : [{
+      Klasse: "",
+      Groesse: "",
+      Sortierung: sortLabel,
+      WunschgruppenMarkierung: colorContext.enabled ? "ja" : "nein"
+    }]);
+    overviewSheet["!cols"] = [{ wch: 16 }, { wch: 12 }, { wch: 28 }, { wch: 24 }];
+    XLSX.utils.book_append_sheet(wb, overviewSheet, "Übersicht");
+
+    classData.forEach(item => {
+      const rows = item.students.length
+        ? item.students.map(student => {
+            const row = {
+              AlteKlasse: student.AlteKlasse,
+              Nachname: student.Nachname,
+              Vorname: student.Vorname,
+              Leistungsschnitt: student.Leistungsschnitt,
+              Geschlecht: student.Geschlecht
+            };
+            if (colorContext.enabled) row.Wunschgruppe = student.Wunschgruppe || "";
+            return row;
+          })
+        : [{
+            AlteKlasse: "",
+            Nachname: "",
+            Vorname: "",
+            Leistungsschnitt: "",
+            Geschlecht: "",
+            ...(colorContext.enabled ? { Wunschgruppe: "" } : {})
+          }];
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [
+        { wch: 16 },
+        { wch: 24 },
+        { wch: 22 },
+        { wch: 16 },
+        { wch: 14 },
+        ...(colorContext.enabled ? [{ wch: 18 }] : [])
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, item.classLabel.substring(0, 31));
+    });
+
+    XLSX.writeFile(wb, "klassenuebersicht_neue_klassen.xlsx");
   }
 
   function exportClassOverviewPdf() {
@@ -3942,6 +4097,10 @@ window.addEventListener("load", () => {
     els.genderModeInput.value = sliderFromMode(config.genderMode);
     els.genderModeInput.disabled = false;
     els.genderModeOut.textContent = config.genderMode;
+
+    els.searchModeInput.value = config.searchMode || "optimiert";
+    els.searchModeInput.disabled = false;
+    els.searchModeOut.textContent = els.searchModeInput.value;
   }
 
   function syncConfigFromControls() {
@@ -3956,6 +4115,9 @@ window.addEventListener("load", () => {
     workbookData.config.genderMode = modeFromSlider(els.genderModeInput.value);
     workbookData.config.oldClassTolerance = toInt(els.oldClassToleranceInput.value, workbookData.config.oldClassTolerance);
     workbookData.config.searchIterations = toInt(els.searchIterationsInput.value, workbookData.config.searchIterations);
+    workbookData.config.searchMode = ["optimiert", "detailliert"].includes(els.searchModeInput.value)
+      ? els.searchModeInput.value
+      : "optimiert";
     workbookData.config.weightGroups = toInt(els.weightGroupsInput.value, workbookData.config.weightGroups);
     workbookData.config.weightPerformance = toInt(els.weightPerformanceInput.value, workbookData.config.weightPerformance);
     workbookData.config.weightAv = toInt(els.weightAvInput.value, workbookData.config.weightAv);
@@ -3975,6 +4137,7 @@ window.addEventListener("load", () => {
     els.genderModeOut.textContent = workbookData.config.genderMode;
     els.oldClassToleranceOut.textContent = workbookData.config.oldClassTolerance;
     els.searchIterationsOut.textContent = workbookData.config.searchIterations;
+    els.searchModeOut.textContent = workbookData.config.searchMode;
     els.weightGroupsOut.textContent = workbookData.config.weightGroups;
     els.weightPerformanceOut.textContent = workbookData.config.weightPerformance;
     els.weightAvOut.textContent = workbookData.config.weightAv;
@@ -3988,11 +4151,38 @@ window.addEventListener("load", () => {
   function attachControlListeners() {
     [
       "classCountInput", "minClassSizeInput", "maxClassSizeInput", "minWishHardInput",
-      "performanceModeInput", "avModeInput", "svModeInput", "genderModeInput", "oldClassToleranceInput", "searchIterationsInput",
+      "performanceModeInput", "avModeInput", "svModeInput", "genderModeInput", "oldClassToleranceInput", "searchIterationsInput", "searchModeInput",
       "weightGroupsInput", "weightPerformanceInput", "weightAvInput", "weightSvInput", "weightGenderInput", "weightOldClassInput", "weightForbiddenInput", "weightTogetherInput"
     ].forEach(id => {
       els[id].addEventListener("input", syncConfigFromControls);
       els[id].addEventListener("change", syncConfigFromControls);
+    });
+  }
+
+  function attachStudentDisplayListeners() {
+    const ids = [
+      "showStudentNameInput",
+      "showStudentLastInitialInput",
+      "showStudentLastNameInput",
+      "showStudentClassInput",
+      "showStudentPerformanceInput",
+      "showStudentGenderInput",
+      "showStudentAvInput",
+      "showStudentSvInput"
+    ];
+
+    ids.forEach(id => {
+      const input = els[id];
+      if (!input) return;
+      input.addEventListener("change", () => {
+        if (id === "showStudentLastInitialInput" && input.checked && els.showStudentLastNameInput) {
+          els.showStudentLastNameInput.checked = false;
+        }
+        if (id === "showStudentLastNameInput" && input.checked && els.showStudentLastInitialInput) {
+          els.showStudentLastInitialInput.checked = false;
+        }
+        if (currentResult) renderClasses();
+      });
     });
   }
 
@@ -4095,6 +4285,7 @@ window.addEventListener("load", () => {
 
       const structures = buildStructures(workbookData);
       currentResult = await optimizeAsync(workbookData, structures);
+      expandAllClasses();
 
       setStatus(`Berechnung abgeschlossen. Bester Score: ${currentResult.score}`, "ok");
       updateProgress(1, currentResult.score, 0, "Berechnung abgeschlossen.");
@@ -4254,6 +4445,7 @@ window.addEventListener("load", () => {
   activateTab("setup");
 
   attachControlListeners();
+  attachStudentDisplayListeners();
   applySliderTooltips();
   resetProgress();
   updateAdvancedSummaryUI();
