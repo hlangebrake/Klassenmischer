@@ -23,6 +23,10 @@
       --minus: #ef6c00;
       --male: #5b8def;
       --female: #d06ab7;
+      --beh-a: #2e7d32;
+      --beh-b: #1976d2;
+      --beh-c: #ef6c00;
+      --beh-d: #b23a48;
       --shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
     }
     * { box-sizing: border-box; }
@@ -449,6 +453,10 @@
     .minus { background: var(--minus); }
     .male { background: var(--male); }
     .female { background: var(--female); }
+    .beh-a { background: var(--beh-a); }
+    .beh-b { background: var(--beh-b); }
+    .beh-c { background: var(--beh-c); }
+    .beh-d { background: var(--beh-d); }
     .size-bar-fill {
       height: 100%;
       background: linear-gradient(90deg, #4a87f7, #93b8ff);
@@ -739,9 +747,9 @@
         <h3>Leistungsverteilung</h3>
         <div id="performanceBars" class="bar-grid"></div>
         <div class="legend">
-          <span><span class="dot" style="background:var(--plus)"></span>+</span>
-          <span><span class="dot" style="background:var(--zero)"></span>0</span>
-          <span><span class="dot" style="background:var(--minus)"></span>-</span>
+          <span><span class="dot" style="background:var(--plus)"></span>1 bis 2</span>
+          <span><span class="dot" style="background:var(--zero)"></span>2 bis 3</span>
+          <span><span class="dot" style="background:var(--minus)"></span>3 bis 4</span>
         </div>
       </div>
       <div class="analysis-block">
@@ -750,6 +758,26 @@
         <div class="legend">
           <span><span class="dot" style="background:var(--male)"></span>m</span>
           <span><span class="dot" style="background:var(--female)"></span>w</span>
+        </div>
+      </div>
+      <div class="analysis-block">
+        <h3>Arbeitsverhalten</h3>
+        <div id="avBars" class="bar-grid"></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--beh-a)"></span>a</span>
+          <span><span class="dot" style="background:var(--beh-b)"></span>b</span>
+          <span><span class="dot" style="background:var(--beh-c)"></span>c</span>
+          <span><span class="dot" style="background:var(--beh-d)"></span>d</span>
+        </div>
+      </div>
+      <div class="analysis-block">
+        <h3>Sozialverhalten</h3>
+        <div id="svBars" class="bar-grid"></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--beh-a)"></span>a</span>
+          <span><span class="dot" style="background:var(--beh-b)"></span>b</span>
+          <span><span class="dot" style="background:var(--beh-c)"></span>c</span>
+          <span><span class="dot" style="background:var(--beh-d)"></span>d</span>
         </div>
       </div>
       <div class="analysis-block">
@@ -808,6 +836,8 @@
     sizeBars: document.getElementById("sizeBars"),
     performanceBars: document.getElementById("performanceBars"),
     genderBars: document.getElementById("genderBars"),
+    avBars: document.getElementById("avBars"),
+    svBars: document.getElementById("svBars"),
     oldClassMatrix: document.getElementById("oldClassMatrix"),
     classCountInput: document.getElementById("classCountInput"),
     minClassSizeInput: document.getElementById("minClassSizeInput"),
@@ -1078,10 +1108,10 @@
 
 
   function levelToNumeric(level) {
-    if (level === "+") return 2.0;
-    if (level === "0") return 3.5;
-    if (level === "-") return 5.0;
-    return 3.5;
+    if (level === "+") return 1.8;
+    if (level === "0") return 2.7;
+    if (level === "-") return 3.9;
+    return 2.7;
   }
 
   function numericToLevel(score) {
@@ -1090,6 +1120,23 @@
     if (x <= 2.75) return "+";
     if (x >= 4.0) return "-";
     return "0";
+  }
+
+  function performanceRangeKey(score) {
+    const x = Number(score);
+    if (!Number.isFinite(x)) return null;
+    if (x < 2) return "1-2";
+    if (x < 3) return "2-3";
+    return "3-4";
+  }
+
+  function behaviorLetterKey(score) {
+    const x = Math.round(Number(score));
+    if (x === 1) return "a";
+    if (x === 2) return "b";
+    if (x === 3) return "c";
+    if (x === 4) return "d";
+    return null;
   }
 
   function normalizeFullName(v) {
@@ -1209,7 +1256,7 @@
 
     const students = workbookData.students || [];
     students.forEach(s => {
-      s.level = Number.isFinite(s.inputAvgGrade) ? numericToLevel(s.inputAvgGrade) : (s.teacherLevel || s.level);
+      s.level = s.teacherLevel || s.level || numericToLevel(s.inputAvgGrade);
       s.performanceScore = Number.isFinite(s.inputAvgGrade) ? s.inputAvgGrade : levelToNumeric(s.teacherLevel || s.level);
       s.performanceSource = Number.isFinite(s.inputAvgGrade) ? "input" : "teacher";
       s.avgGrade = Number.isFinite(s.inputAvgGrade) ? s.inputAvgGrade : null;
@@ -1239,7 +1286,6 @@
           if (Number.isFinite(entry.avgGrade)) {
             student.avgGrade = entry.avgGrade;
             student.performanceScore = entry.avgGrade;
-            student.level = numericToLevel(entry.avgGrade);
             student.performanceSource = "overview";
           }
           if (Number.isFinite(entry.avScore)) student.avScore = entry.avScore;
@@ -1476,6 +1522,8 @@
     if (els.sizeBars) els.sizeBars.innerHTML = "";
     if (els.performanceBars) els.performanceBars.innerHTML = "";
     if (els.genderBars) els.genderBars.innerHTML = "";
+    if (els.avBars) els.avBars.innerHTML = "";
+    if (els.svBars) els.svBars.innerHTML = "";
     if (els.oldClassMatrix) els.oldClassMatrix.innerHTML = "";
     setSelectionInfo();
     if (els.exportBtn) els.exportBtn.disabled = true;
@@ -1576,9 +1624,7 @@ function parseData(sheets) {
       const nachname = normalizeText(row.Nachname);
       const klasse = normalizeText(row.Klasse || row.AlteKlasse || row.KlasseAlt);
       const avgGrade = gradeTokenToNumber(row.Leistungsschnitt);
-      const level = Number.isFinite(avgGrade)
-        ? numericToLevel(avgGrade)
-        : normalizeLevel(row.Leistungsbereich || row.Level || row.Leistung);
+      const level = normalizeLevel(row.Leistungsbereich || row.Level || row.Leistung || (Number.isFinite(avgGrade) ? numericToLevel(avgGrade) : ""));
       const avScore = behaviorTokenToNumber(normalizeText(row.AV) ? row.AV : "b");
       const svScore = behaviorTokenToNumber(normalizeText(row.SV) ? row.SV : "b");
       const gender = normalizeGender(row.Geschlecht || row.Gender);
@@ -1867,7 +1913,7 @@ function parseData(sheets) {
 
     const oldClasses = [...new Set(data.students.map(s => s.oldClass))].sort();
     const totalByOldClass = Object.fromEntries(oldClasses.map(c => [c, 0]));
-    const totalByLevel = { "+": 0, "0": 0, "-": 0 };
+    const totalByPerformanceRange = { "1-2": 0, "2-3": 0, "3-4": 0 };
     const totalByGender = { m: 0, w: 0 };
 
     const performanceValues = [];
@@ -1876,9 +1922,12 @@ function parseData(sheets) {
 
     for (const s of data.students) {
       totalByOldClass[s.oldClass]++;
-      totalByLevel[s.level]++;
       totalByGender[s.gender]++;
-      if (Number.isFinite(s.performanceScore)) performanceValues.push(s.performanceScore);
+      if (Number.isFinite(s.performanceScore)) {
+        performanceValues.push(s.performanceScore);
+        const rangeKey = performanceRangeKey(s.performanceScore);
+        if (rangeKey) totalByPerformanceRange[rangeKey]++;
+      }
       if (Number.isFinite(s.avScore)) avValues.push(s.avScore);
       if (Number.isFinite(s.svScore)) svValues.push(s.svScore);
     }
@@ -1891,12 +1940,6 @@ function parseData(sheets) {
 
     const targetOldClassPerClass = {};
     oldClasses.forEach(c => targetOldClassPerClass[c] = totalByOldClass[c] / data.config.classCount);
-
-    const targetLevelPerClass = {
-      "+": totalByLevel["+"] / data.config.classCount,
-      "0": totalByLevel["0"] / data.config.classCount,
-      "-": totalByLevel["-"] / data.config.classCount
-    };
 
     const targetGenderPerClass = {
       m: totalByGender.m / data.config.classCount,
@@ -1915,10 +1958,11 @@ function parseData(sheets) {
       idealClassSize,
       targetClassSizes,
       targetOldClassPerClass,
-      targetLevelPerClass,
+      totalByPerformanceRange,
       targetGenderPerClass,
       performanceMean: meanOf(performanceValues),
       performanceSpread: averageAbsDiff(performanceValues),
+      hasPerformanceData: performanceValues.length > 0,
       avMean: meanOf(avValues),
       avSpread: averageAbsDiff(avValues),
       svMean: meanOf(svValues),
@@ -2014,8 +2058,10 @@ function parseData(sheets) {
     const classes = buildClassesFromStudentAssignment(studentAssignment, data, structures);
     const stats = classes.map(cls => {
       const byOldClass = Object.fromEntries(structures.oldClasses.map(c => [c, 0]));
-      const byLevel = { "+": 0, "0": 0, "-": 0 };
+      const byPerformanceRange = { "1-2": 0, "2-3": 0, "3-4": 0 };
       const byGender = { m: 0, w: 0 };
+      const byAv = { a: 0, b: 0, c: 0, d: 0 };
+      const bySv = { a: 0, b: 0, c: 0, d: 0 };
       const performanceValues = [];
       const avValues = [];
       const svValues = [];
@@ -2023,18 +2069,31 @@ function parseData(sheets) {
       for (const sid of cls.members) {
         const s = structures.studentById.get(sid);
         byOldClass[s.oldClass]++;
-        byLevel[s.level]++;
         byGender[s.gender]++;
-        if (Number.isFinite(s.performanceScore)) performanceValues.push(s.performanceScore);
-        if (Number.isFinite(s.avScore)) avValues.push(s.avScore);
-        if (Number.isFinite(s.svScore)) svValues.push(s.svScore);
+        if (Number.isFinite(s.performanceScore)) {
+          performanceValues.push(s.performanceScore);
+          const rangeKey = performanceRangeKey(s.performanceScore);
+          if (rangeKey) byPerformanceRange[rangeKey]++;
+        }
+        if (Number.isFinite(s.avScore)) {
+          avValues.push(s.avScore);
+          const avKey = behaviorLetterKey(s.avScore);
+          if (avKey) byAv[avKey]++;
+        }
+        if (Number.isFinite(s.svScore)) {
+          svValues.push(s.svScore);
+          const svKey = behaviorLetterKey(s.svScore);
+          if (svKey) bySv[svKey]++;
+        }
       }
       return {
         size: cls.size,
         members: cls.members,
         byOldClass,
-        byLevel,
+        byPerformanceRange,
         byGender,
+        byAv,
+        bySv,
         performanceValues,
         performanceMean: meanOf(performanceValues),
         performanceSpread: averageAbsDiff(performanceValues),
@@ -2209,7 +2268,9 @@ function parseData(sheets) {
         const m = structures.studentById.get(mid);
         if (!m) continue;
 
-        if (data.config.performanceMode === "homogen" && s.level !== m.level) perfPenalty++;
+        if (data.config.performanceMode === "homogen" && Number.isFinite(s.performanceScore) && Number.isFinite(m.performanceScore)) {
+          perfPenalty += Math.abs(s.performanceScore - m.performanceScore);
+        }
         if (data.config.genderMode === "homogen" && s.gender !== m.gender) genderPenalty++;
       }
     }
@@ -2325,27 +2386,19 @@ function parseData(sheets) {
       }
     }
 
-    // Leistungsmodus
-    for (const st of stats) {
-      const plus = st.byLevel["+"];
-      const zero = st.byLevel["0"];
-      const minus = st.byLevel["-"];
+    // Leistungsmodus: nutzt den dezimalen Leistungsschnitt bzw. den aus +/0/- abgeleiteten Ersatzwert.
+    if (structures.hasPerformanceData && sliderPenalty(data.config.weightPerformance, 1000) > 0) {
+      for (const st of stats) {
+        if (!st.performanceValues.length) continue;
 
-      if (data.config.performanceMode === "ausgeglichen") {
-        const perfDeviation =
-          Math.pow(plus - structures.targetLevelPerClass["+"], 2) +
-          Math.pow(zero - structures.targetLevelPerClass["0"], 2) +
-          Math.pow(minus - structures.targetLevelPerClass["-"], 2);
-        score += sliderPenalty(data.config.weightPerformance, 700000) * perfDeviation;
-      } else {
-        const totalPairs = choose2(st.size);
-        const samePairs = choose2(plus) + choose2(zero) + choose2(minus);
-        const mixedPairs = totalPairs - samePairs;
-
-        if (data.config.performanceMode === "heterogen") {
-          score += normalizedPairPenalty(samePairs, totalPairs, data.config.weightPerformance, 1500000);
+        if (data.config.performanceMode === "ausgeglichen") {
+          const perfDeviation = Math.pow(st.performanceMean - structures.performanceMean, 2);
+          score += sliderPenalty(data.config.weightPerformance, 1800000) * perfDeviation;
+        } else if (data.config.performanceMode === "heterogen") {
+          const shortfall = Math.max(0, structures.performanceSpread - st.performanceSpread);
+          score += sliderPenalty(data.config.weightPerformance, 2600000) * Math.pow(shortfall, 2);
         } else if (data.config.performanceMode === "homogen") {
-          score += normalizedPairPenalty(mixedPairs, totalPairs, data.config.weightPerformance, 4000000);
+          score += sliderPenalty(data.config.weightPerformance, 4200000) * Math.pow(st.performanceSpread, 2);
         }
       }
     }
@@ -2934,6 +2987,7 @@ function parseData(sheets) {
       Vorname: s.firstName,
       Nachname: s.lastName,
       AlteKlasse: s.oldClass,
+      Leistungsschnitt: Number.isFinite(s.performanceScore) ? Number(s.performanceScore.toFixed(2)) : "",
       Leistungsbereich: s.level,
       Geschlecht: s.gender,
       SchuelerID: s.id,
@@ -2945,9 +2999,10 @@ function parseData(sheets) {
     return result.stats.map((st, idx) => ({
       NeueKlasse: getClassLabel(idx, result.structures),
       Groesse: st.size,
-      LeistungPlus: st.byLevel["+"],
-      LeistungNull: st.byLevel["0"],
-      LeistungMinus: st.byLevel["-"],
+      Leistung_1_bis_2: st.byPerformanceRange["1-2"],
+      Leistung_2_bis_3: st.byPerformanceRange["2-3"],
+      Leistung_3_bis_4: st.byPerformanceRange["3-4"],
+      LeistungMittelwert: Number.isFinite(st.performanceMean) ? Number(st.performanceMean.toFixed(2)) : "",
       Maennlich: st.byGender.m,
       Weiblich: st.byGender.w
     }));
@@ -3245,7 +3300,8 @@ function parseData(sheets) {
         wuensche: `${wishRate}%`,
         konflikte: conflictAnalysis.forbiddenConflicts.filter(x => x.className === getClassLabel(idx, result.structures)).length +
           conflictAnalysis.togetherMisses.filter(x => String(x.className).includes(getClassLabel(idx, result.structures))).length,
-        plusminus: `${st.byLevel["+"]}/${st.byLevel["0"]}/${st.byLevel["-"]}`,
+        leistungsbereiche: `${st.byPerformanceRange["1-2"]}/${st.byPerformanceRange["2-3"]}/${st.byPerformanceRange["3-4"]}`,
+        leistungsschnitt: Number.isFinite(st.performanceMean) ? st.performanceMean.toFixed(2) : "–",
         geschlecht: `${st.byGender.m}/${st.byGender.w}`,
         alteklassen: deviation.toFixed(1)
       };
@@ -3258,7 +3314,8 @@ function parseData(sheets) {
         { key: "groesse", label: "Größe" },
         { key: "wuensche", label: "Wunscherfüllung" },
         { key: "konflikte", label: "Konflikte" },
-        { key: "plusminus", label: "+ / 0 / -" },
+        { key: "leistungsbereiche", label: "1-2 / 2-3 / 3-4" },
+        { key: "leistungsschnitt", label: "Ø Leistung" },
         { key: "geschlecht", label: "m / w" },
         { key: "alteklassen", label: "Abweichung alte Klassen" }
       ],
@@ -3294,11 +3351,11 @@ function parseData(sheets) {
       <div class="bar-row">
         <div>${getClassLabel(idx, currentResult?.structures || result.structures)}</div>
         <div class="stack-bar">
-          <div class="seg plus" style="width:${percent(st.byLevel["+"], st.size)}%"></div>
-          <div class="seg zero" style="width:${percent(st.byLevel["0"], st.size)}%"></div>
-          <div class="seg minus" style="width:${percent(st.byLevel["-"], st.size)}%"></div>
+          <div class="seg plus" style="width:${percent(st.byPerformanceRange["1-2"], st.size)}%"></div>
+          <div class="seg zero" style="width:${percent(st.byPerformanceRange["2-3"], st.size)}%"></div>
+          <div class="seg minus" style="width:${percent(st.byPerformanceRange["3-4"], st.size)}%"></div>
         </div>
-        <div>${st.byLevel["+"]}/${st.byLevel["0"]}/${st.byLevel["-"]}</div>
+        <div>${st.byPerformanceRange["1-2"]}/${st.byPerformanceRange["2-3"]}/${st.byPerformanceRange["3-4"]}</div>
       </div>
     `).join("");
 
@@ -3312,6 +3369,25 @@ function parseData(sheets) {
         <div>${st.byGender.m}/${st.byGender.w}</div>
       </div>
     `).join("");
+
+    const behaviorBar = (counts, idx) => {
+      const total = counts.a + counts.b + counts.c + counts.d;
+      return `
+        <div class="bar-row">
+          <div>${getClassLabel(idx, currentResult?.structures || result.structures)}</div>
+          <div class="stack-bar">
+            <div class="seg beh-a" style="width:${percent(counts.a, total)}%"></div>
+            <div class="seg beh-b" style="width:${percent(counts.b, total)}%"></div>
+            <div class="seg beh-c" style="width:${percent(counts.c, total)}%"></div>
+            <div class="seg beh-d" style="width:${percent(counts.d, total)}%"></div>
+          </div>
+          <div>${counts.a}/${counts.b}/${counts.c}/${counts.d}</div>
+        </div>
+      `;
+    };
+
+    els.avBars.innerHTML = result.stats.map((st, idx) => behaviorBar(st.byAv, idx)).join("");
+    els.svBars.innerHTML = result.stats.map((st, idx) => behaviorBar(st.bySv, idx)).join("");
   }
 
   function renderOldClassMatrix(result, data, structures) {
@@ -3428,7 +3504,7 @@ function parseData(sheets) {
           <div class="student-chip${selected}${hasGroupColor}" draggable="true" data-student-id="${sid}" style="background:${fill};">
             <div><b class="${nameClass}">${s.firstName}</b></div>
             <div class="sub ${nameClass}" style="margin-top:1px;">${s.lastName}</div>
-            <div class="sub" style="margin-top:4px;">${s.oldClass} · ${s.level} · ${s.gender}</div>
+            <div class="sub" style="margin-top:4px;">${s.oldClass} · ${Number.isFinite(s.performanceScore) ? s.performanceScore.toFixed(2) : s.level} · ${s.gender}</div>
           </div>
         `;
       }).join("");
@@ -3446,7 +3522,8 @@ function parseData(sheets) {
           </div>
 
           <div>
-            <span class="pill">+ / 0 / - : ${st.byLevel["+"]} / ${st.byLevel["0"]} / ${st.byLevel["-"]}</span>
+            <span class="pill">Leistung 1-2 / 2-3 / 3-4 : ${st.byPerformanceRange["1-2"]} / ${st.byPerformanceRange["2-3"]} / ${st.byPerformanceRange["3-4"]}</span>
+            <span class="pill">Ø Leistung : ${Number.isFinite(st.performanceMean) ? st.performanceMean.toFixed(2) : "–"}</span>
             <span class="pill">m / w : ${st.byGender.m} / ${st.byGender.w}</span>
           </div>
 
@@ -3612,7 +3689,7 @@ function parseData(sheets) {
           AlteKlasse: s.oldClass,
           Nachname: s.lastName,
           Vorname: s.firstName,
-          Leistung: s.level,
+          Leistungsschnitt: Number.isFinite(s.performanceScore) ? s.performanceScore.toFixed(2) : "",
           Geschlecht: s.gender,
           Wunschgruppe: colorContext.studentGroupId[sid] || "",
           WunschgruppenFarbe: colorContext.studentColorById[sid] || ""
@@ -3668,7 +3745,7 @@ function parseData(sheets) {
         { header: "Alte Klasse", key: "AlteKlasse", width: 16 },
         { header: "Nachname", key: "Nachname", width: 24 },
         { header: "Vorname", key: "Vorname", width: 22 },
-        { header: "Leistung", key: "Leistung", width: 12 },
+        { header: "Leistungsschnitt", key: "Leistungsschnitt", width: 16 },
         { header: "Geschlecht", key: "Geschlecht", width: 14 }
       ];
 
@@ -3683,7 +3760,7 @@ function parseData(sheets) {
             AlteKlasse: student.AlteKlasse,
             Nachname: student.Nachname,
             Vorname: student.Vorname,
-            Leistung: student.Leistung,
+            Leistungsschnitt: student.Leistungsschnitt,
             Geschlecht: student.Geschlecht
           });
 
@@ -3695,7 +3772,7 @@ function parseData(sheets) {
           }
         });
       } else {
-        ws.addRow({ AlteKlasse: "", Nachname: "", Vorname: "", Leistung: "", Geschlecht: "" });
+        ws.addRow({ AlteKlasse: "", Nachname: "", Vorname: "", Leistungsschnitt: "", Geschlecht: "" });
       }
     });
 
@@ -3720,7 +3797,7 @@ function parseData(sheets) {
             <td>${htmlEscape(student.AlteKlasse)}</td>
             <td>${htmlEscape(student.Nachname)}</td>
             <td>${htmlEscape(student.Vorname)}</td>
-            <td style="text-align:center">${htmlEscape(student.Leistung)}</td>
+            <td style="text-align:center">${htmlEscape(student.Leistungsschnitt)}</td>
             <td style="text-align:center">${htmlEscape(student.Geschlecht)}</td>
           </tr>
         `;
@@ -3736,7 +3813,7 @@ function parseData(sheets) {
                 <th>Alte Klasse</th>
                 <th>Nachname</th>
                 <th>Vorname</th>
-                <th>Leistung</th>
+                <th>Leistungsschnitt</th>
                 <th>Geschlecht</th>
               </tr>
             </thead>
